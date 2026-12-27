@@ -47,6 +47,12 @@ var factStats = map[string]statID{
 	"longestWanted":  {0xa34c03a5, 0xdf3407b5, everyone},
 	"longestJason":   {0xa34c03a5, 0xdf3407b5, jason},
 	"longestLucia":   {0xa34c03a5, 0xdf3407b5, lucia},
+	"stars1":         {0x4771a1ee, 0xd52465d7, everyone}, // time at 1 or more stars
+	"stars2":         {0x4771a1ee, 0x0655c839, everyone}, // time at 2 or more stars
+	"stars3":         {0x4771a1ee, 0xb87eac8c, everyone}, // time at 3 or more stars
+	"stars4":         {0x4771a1ee, 0x7e12b7b1, everyone}, // time at 4 or more stars
+	"stars5":         {0x4771a1ee, 0x66a188cf, everyone}, // time at 5 or more stars
+	"stars6":         {0x4771a1ee, 0xe067fc5a, everyone}, // time at 6 or more stars
 	"crimes":         {0x87217f52, 0xc06bbbd7, everyone},
 	"deaths":         {0xc17af4b3, 0, everyone},
 	"arrests":        {0x91f9a755, 0, everyone},

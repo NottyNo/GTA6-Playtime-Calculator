@@ -80,28 +80,39 @@ header h1 { font-size: 17px; white-space: nowrap }
 main:has(#empty:not([hidden])) + #source { margin-top: 16px }
 #source:hover { color: var(--text) }
 
-#wrapped { width: 100vw; height: 100vh; max-width: none; max-height: none; border: 0; border-radius: 0; padding: 0; color: var(--text); --ground: 96px }
-#wrapped[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) var(--ground) }
-#wrapped .palm { height: 62vh }
-#wrapped .palm.right { height: 50vh }
+#wrapped { width: 100vw; height: 100vh; max-width: none; max-height: none; border: 0; padding: 0; overflow: hidden; background: #120b1f; color: var(--text); text-align: center }
+#wrapped[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) 84px; animation: appear .5s }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+#said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 #steps { display: flex; gap: 6px; padding: 20px 110px 0 28px; height: 58px; align-items: center }
-#steps i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff38 }
-#steps i.on { background: var(--text) }
+#steps i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff40; overflow: hidden }
+#steps b { display: block; height: 100%; width: 0; background: var(--text) }
+#steps .done b, #steps .now b { width: 100% }
 #closeWrapped { position: absolute; top: 20px; right: 28px }
-#slide { display: grid; align-content: center; justify-items: center; padding: 16px 28px; min-height: 0; cursor: pointer }
-#slide p { font-size: 22px; max-width: 32em; text-wrap: balance; overflow-wrap: anywhere }
+#slide { display: grid; align-content: center; justify-items: center; padding: 0 28px 20vh; min-height: 0; cursor: pointer; perspective: 1100px; text-shadow: 0 2px 18px #0009, 0 1px 3px #0008 }
+#slide p { font-size: 22px; font-weight: 500; max-width: 32em; text-wrap: balance; overflow-wrap: anywhere }
 #slide p + p { margin-top: 6px }
-#slide h2 { font-size: clamp(44px, 10vw, 112px); line-height: 1.1; letter-spacing: -.03em; margin: 10px 0 22px }
-#slide.card { cursor: default }
-#slide canvas { height: calc(100vh - 58px - var(--ground) - 32px); max-width: 100%; object-fit: contain; border-radius: 12px; box-shadow: 0 12px 40px #0008 }
+#slide h2 { font-size: clamp(44px, 10.5vw, 124px); font-weight: 700; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; margin: 8px 0 20px }
+#slide h2 span { display: inline-block; white-space: nowrap }
+#slide h2 i { display: inline-block; font-style: normal }
+#slide.card { cursor: default; padding-bottom: 0 }
+#slide canvas { height: calc(100vh - 58px - 84px - 24px); max-width: 100%; object-fit: contain; border-radius: 14px; box-shadow: 0 20px 60px #000a; transform: var(--tilt, none); transition: transform .15s ease-out }
 .turn { display: flex; justify-content: center; align-items: center; gap: 8px }
-.turn .button { min-width: 110px }
+.turn .button { min-width: 104px }
+@keyframes appear { from { opacity: 0 } }
+@keyframes rise { from { opacity: 0; transform: translateY(20px) } }
+@keyframes letter { from { opacity: 0; transform: translateY(.5em) rotate(8deg) scale(.7) } }
+@keyframes fill { from { width: 0 } }
+@keyframes flip { from { opacity: 0; transform: rotateY(-110deg) scale(.6) } }
 @media (prefers-reduced-motion: no-preference) {
-  #slide > * { animation: rise .5s both cubic-bezier(.2, .7, .3, 1) }
-  #slide > :nth-child(2) { animation-delay: .15s }
-  #slide > :nth-child(n + 3) { animation-delay: .45s }
-  @keyframes rise { from { opacity: 0; transform: translateY(18px) } }
+  #steps .now b { animation: fill 8s linear }
+  .paused #steps .now b { animation-play-state: paused }
+  #slide > p { animation: rise .6s both cubic-bezier(.2, .7, .3, 1) }
+  #slide > h2:not(:has(i)) { animation: rise .6s .1s both cubic-bezier(.2, .7, .3, 1) }
+  #slide h2 i { animation: letter .6s both cubic-bezier(.2, 1.5, .4, 1) }
+  #slide canvas { animation: flip 1s backwards cubic-bezier(.2, .9, .3, 1) }
 }
+@media (prefers-reduced-motion: reduce) { #wrapped[open] { animation: none } }
 
 body.over::after { content: "Drop to open"; position: fixed; inset: 10px; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: 10px; background: #171122e6; font-size: 22px; font-weight: 600 }
 @media (max-width: 760px) {
@@ -162,13 +173,16 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
 </main>
 <input type="file" id="folder" webkitdirectory hidden>
 <a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
-<dialog id="wrapped" class="scene" aria-label="GTA 6 Wrapped">
-  <img class="palm left" src="palm.svg" alt=""><img class="palm right" src="palm.svg" alt="">
+<dialog id="wrapped" aria-label="GTA 6 Wrapped">
+  <canvas id="scene" aria-hidden="true"></canvas>
   <div id="steps" aria-hidden="true"></div>
   <button class="button" id="closeWrapped">Close</button>
-  <div id="slide" aria-live="polite"></div>
+  <div id="slide" aria-hidden="true"></div>
+  <p id="said" aria-live="polite"></p>
   <div class="turn">
     <button class="button" id="back">Back</button>
+    <button class="button" id="pause">Pause</button>
+    <button class="button" id="again">Play again</button>
     <button class="button main" id="next">Next</button>
     <button class="button main" id="savePicture">Save picture</button>
   </div>
@@ -354,5 +368,6 @@ ondrop = async e => {
 reload(true);
 new EventSource('/open');   // tells the app that this window is still open
 </script>
+<script src="scenes.js"></script>
 <script src="wrapped.js"></script>
 </html>
