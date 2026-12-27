@@ -76,7 +76,7 @@ header h1 { font-size: 17px; white-space: nowrap }
 
 #facts { grid-column: 1 / -1; background: var(--raised); border-radius: 10px; margin-bottom: 16px }
 #tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto }
-.tab { all: unset; padding: 13px 11px 11px; border-bottom: 2px solid transparent; color: var(--soft); font-weight: 600; white-space: nowrap; cursor: pointer }
+.tab { all: unset; padding: 13px 9px 11px; border-bottom: 2px solid transparent; color: var(--soft); font-weight: 600; white-space: nowrap; cursor: pointer }
 .tab:hover { color: var(--text) }
 .tab[aria-selected=true] { color: var(--text); border-color: var(--accent) }
 .tab:focus-visible, #rows:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px }
@@ -260,7 +260,7 @@ function versus(s) {
     ['Fighting', [row('Time in combat', 'combat', short), row('Accuracy', 'accuracy', share), row('Law enforcement killed', 'killsLaw'), row('Civilians killed', 'killsCivil'), row('Stealth takedowns', 'stealth'), row('Deaths', 'deaths')]],
     ['Crime', [row('Vehicles stolen', 'stolen'), row('Robberies', 'robberies'), row('Clean robberies', 'clean'), row('Crimes reported', 'crimes'), row('Longest time wanted', 'longest', short)]],
     ['Lifestyle', [row('Gym exercises', 'gym'), row('Strength level ups', 'strength'), row('Alcoholic drinks', 'drinks'), row('Zombix', 'zombix')]],
-    ['Money', [row('Earned', 'earned', money), row('Spent on clothes', 'clothes', money), row('Spent on tattoos', 'tattoos', money), row('Spent on weapons', 'weapons', money)]],
+    ['Money', [row('Earned', 'earned', money), row('Paid by fences', 'fenced', money), row('Spent on clothes', 'clothes', money), row('Spent on tattoos', 'tattoos', money), row('Spent on weapons', 'weapons', money)]],
     ['Travel', [row('By land vehicle', 'landMeters', km), row('By aircraft', 'airMeters', km), row('By boat', 'boatMeters', km)]],
     ['Favorites', [row('Car', 'topCar', name), row('Boat', 'topBoat', name), row('Aircraft', 'topAircraft', name), row('Drink', 'topDrink', name)].filter(([, a, b]) => names[a] || names[b])],
   ].map(([title, rows]) => [title, rows.filter(([, a, b]) => a || b)]).filter(([, rows]) => rows.length);
@@ -304,6 +304,7 @@ function progress(s) {
     ...[['together', 'together'], ['hands', 'holding hands']].map(([name, what]) => gain(name) >= 1000 && ['+' + (gain(name) < 60000 ? `${Math.floor(gain(name) / 1000)} s` : short(gain(name))), what]),
     [points('completion'), '100% completion'], [points('story'), 'story completion'],
     gain('earned') > 0 && [`+$${more('earned').slice(1)}`, 'earned'],
+    gain('fenced') > 0 && [`+$${more('fenced').slice(1)}`, 'from fences'],
     gain('vehicleMeters') >= 1000 && [`+${Math.round(gain('vehicleMeters') / 1000).toLocaleString('en-US')} km`, 'in vehicles'],
     ...[['kills', 'kill', 'kills'], ['wantedTimes', 'time wanted', 'times wanted'], ['cars', 'car stolen', 'cars stolen'], ['challenges', 'challenge done', 'challenges done'], ['deaths', 'death', 'deaths']]
       .map(([name, one, many]) => [more(name), gain(name) === 1 ? one : many]),
@@ -325,6 +326,11 @@ function facts(s) {
   const top = (id, what) => names[id] && [names[id], what];
   const done = (share, what) => share !== undefined && [`${percentDone(share)}%`, what, share];   // the third item draws a bar
   const meters = (f.walkMeters ?? 0) + (f.runMeters ?? 0), km = m => `${Math.round(m / 1000).toLocaleString('en-US')} km`;
+  const goods = [
+    [f.fencedCash, 'for marked bills'], [f.fencedDrugs, 'for narcotics'], [f.fencedJewelry, 'for jewelry'],
+    [f.fencedVehicles, f.vehiclesFenced ? `for ${count(f.vehiclesFenced, 'vehicle')}${f.vehiclesFenced > 1 ? `, about ${dollars(f.fencedVehicles / f.vehiclesFenced)} each` : ''}` : 'for vehicles'],
+  ];
+  const paid = all => all.filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(([n, what]) => [dollars(n), what]);
   const number = (n, one, many) => n && [n.toLocaleString('en-US'), n === 1 ? one : many];
   return [
     ['Jason and Lucia', [
@@ -347,6 +353,7 @@ function facts(s) {
         done(f.doneGangs, 'Gang operations'), done(f.doneVehicles, 'Vehicles found'), done(f.doneWeapons, 'Weapons found'), done(f.doneChallenges, `Challenges${f.challenges ? `, ${f.challenges} done` : ''}`),
         done(f.doneStunts, `Stunts${f.stuntJumps ? `, ${count(f.stuntJumps, 'jump')} done` : ''}`), done(f.doneRaces, 'Races won'), done(f.doneHoops, 'Basketball hoops'), done(f.doneMeditation, 'Meditation spots'),
         done(f.doneMagazines, 'Magazines and books'), done(f.doneArcade, 'Video games'), done(f.doneUnderwater, 'Underwater finds'),
+        done(f.doneCash, 'Marked bills fenced'), done(f.doneDrugs, 'Narcotics fenced'), done(f.doneJewelry, 'Jewelry fenced'), done(f.doneFencedCars, 'Vehicles fenced'),
       ].filter(Boolean).sort((a, b) => b[2] - a[2]),
       number(f.optionalTasks, 'optional task done', 'optional tasks done'),
     ], 'bars'],
@@ -386,6 +393,12 @@ function facts(s) {
       f.food && [dollars(f.food), 'spent on food'],
       lost && [dollars(lost), 'lost by dying or getting arrested'],
       kinds(robbed, 'robbed'),
+    ]],
+    ['Fences', [
+      f.fenced && [dollars(f.fenced), `from fences${f.earned ? `, ${percent(f.fenced, f.earned)} of all you earned` : ''}`],
+      ...paid(goods),
+      number(f.packagesFenced, 'package fenced', 'packages fenced'), number(f.fenceMissions, 'fence mission done', 'fence missions done'),
+      ...paid(Object.entries(s.fences ?? {}).map(([name, n]) => [n, `paid by ${name}`])),
     ]],
     ['Lifestyle', [
       number(f.gym, 'gym exercise', 'gym exercises'), number(f.masks, 'time you put on a mask', 'times you put on a mask'), number(f.zombix, 'Zombix taken', 'Zombix taken'),

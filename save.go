@@ -70,6 +70,13 @@ var factStats = map[string]statID{
 	"helicopters":      {0x2ca26a52, 0xd3f50e77, everyone},
 	"planes":           {0x2ca26a52, 0x198530f1, everyone},
 	"earned":           {0xd5188146, 0, everyone},
+	"fenced":           {0xd5188146, 0x2d980212, everyone},
+	"fencedDrugs":      {0xd5188146, 0x986f9d9b, everyone},
+	"fencedJewelry":    {0xd5188146, 0x830d57d1, everyone},
+	"fencedCash":       {0xd5188146, 0xf2100f6e, everyone},
+	"fencedVehicles":   {0xd5188146, 0x45d2d4c4, everyone},
+	"vehiclesFenced":   {0x3a9437fc, 0xdd245b9c, everyone}, // how many, while fencedVehicles is the money
+	"packagesFenced":   {0x3a9437fc, 0x15f2f1f8, everyone},
 	"mods":             {0xf5f071e8, 0x09235861, everyone},
 	"tattoos":          {0xf5f071e8, 0xcbaaacff, everyone},
 	"food":             {0xf5f071e8, 0xa34b1939, everyone},
@@ -124,6 +131,10 @@ var factStats = map[string]statID{
 	"doneMagazines":  {0xd3526971, 0xa224761e, everyone},
 	"doneArcade":     {0xd3526971, 0xe92206e3, everyone},
 	"doneUnderwater": {0xd3526971, 0x3c1ff692, everyone},
+	"doneDrugs":      {0xd3526971, 0x986f9d9b, everyone},
+	"doneJewelry":    {0xd3526971, 0x830d57d1, everyone},
+	"doneCash":       {0xd3526971, 0xf2100f6e, everyone},
+	"doneFencedCars": {0xd3526971, 0x45d2d4c4, everyone},
 
 	"challenges":    {0xa1a4b648, 0, everyone},
 	"optionalTasks": {0x2494118a, 0, everyone},
@@ -162,6 +173,7 @@ var bothStats = map[string]struct{ name, detail int64 }{
 	"crimes":      {0x87217f52, 0xc06bbbd7},
 	"longest":     {0xa34c03a5, 0xdf3407b5},
 	"earned":      {0xd5188146, 0},
+	"fenced":      {0xd5188146, 0x2d980212},
 	"clothes":     {0xf5f071e8, 0xd244e9cb},
 	"tattoos":     {0xf5f071e8, 0xcbaaacff},
 	"weapons":     {0xf5f071e8, 0x803e392c},
@@ -178,6 +190,19 @@ var bothStats = map[string]struct{ name, detail int64 }{
 	"topDrink":    {0x875b5e28, 0x003bdf3c},
 }
 
+// fences are the people who buy stolen goods.
+var fences = map[string]int64{
+	"Brian":      0x2913c629,
+	"Donnie":     0x715d2c95,
+	"Dunk":       0x7031448e,
+	"Moses":      0x9c8cb2dc,
+	"Pilot Pete": 0xc13b3e9b,
+	"Randy":      0xc71dbe0e,
+	"Raul":       0x8576521b,
+	"Tyrone":     0x909572cc,
+	"Yasmani":    0x0907ba2d,
+}
+
 // Save is one save slot; times are in milliseconds, Saved in Unix seconds.
 type Save struct {
 	Title string `json:"title"`
@@ -187,7 +212,8 @@ type Save struct {
 	Jason int64  `json:"jason"`
 	Lucia int64  `json:"lucia"`
 
-	Facts map[string]float64 `json:"facts"` // keyed as factStats and bothStats, without the stats this save does not have
+	Facts  map[string]float64 `json:"facts"`  // keyed as factStats and bothStats, without the stats this save does not have
+	Fences map[string]float64 `json:"fences"` // dollars each fence has paid, without those who paid nothing
 }
 
 type intArray struct {
@@ -290,6 +316,15 @@ func parseSave(raw []byte) (s Save, err error) {
 			}
 		}
 	}
+	paid := map[string]float64{}
+	for name, id := range fences {
+		if v := values[statID{0xd5188146, 0x2d980212, id}]; v > 0 {
+			paid[name] = v
+		}
+		if v := values[statID{0x2c89e9c5, 0x32d95cb6, id}]; v > 0 {
+			facts["fenceMissions"] += v
+		}
+	}
 	if car := int64(facts["topCar"]); car != 0 {
 		facts["topCarTime"] = values[statID{0x89ed7597, car, everyone}]
 		facts["topCarMeters"] = values[statID{0xd27ac355, car, everyone}]
@@ -305,7 +340,7 @@ func parseSave(raw []byte) (s Save, err error) {
 		Auto:  string(raw[0x128:0x130]) == "SARC0015",
 		Saved: int64(u32(raw[0x20:])),
 		Total: int64(total), Jason: int64(values[playedJason]), Lucia: int64(values[playedLucia]),
-		Facts: facts,
+		Facts: facts, Fences: paid,
 	}, nil
 }
 

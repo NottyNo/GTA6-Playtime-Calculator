@@ -1,7 +1,7 @@
 # GTA 6 Playtime Calculator
 
 See how long you have played each of your GTA 6 saves, split by Jason and Lucia,
-plus your favorite car and weapon, how far you are in each part of 100%, what changed since an earlier save, and more.
+plus your favorite car and weapon, how far you are in each part of 100%, what you sold to fences, what changed since an earlier save, and more.
 
 ![The app with example saves](screenshot.png)
 
