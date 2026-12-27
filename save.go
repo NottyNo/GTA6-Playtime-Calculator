@@ -30,15 +30,48 @@ const (
 type statID struct{ name, detail, who int64 }
 
 var (
-	played        = statID{0xfcf37417, 0, everyone}
-	playedJason   = statID{0xfcf37417, 0, jason}
-	playedLucia   = statID{0xfcf37417, 0, lucia}
-	playedBoth    = statID{0xfcf37417, 0, together}
-	holdingHands  = statID{0xfcf37417, 0x1c857fcb, everyone}
-	timeInVehicle = statID{0x0f678e23, 0x579ffac8, everyone}
-	timeWanted    = statID{0x4771a1ee, 0xdf3407b5, everyone}
-	moneyEarned   = statID{0xd5188146, 0, everyone}
+	played      = statID{0xfcf37417, 0, everyone}
+	playedJason = statID{0xfcf37417, 0, jason}
+	playedLucia = statID{0xfcf37417, 0, lucia}
 )
+
+// factStats are the stats behind the fun facts: times in milliseconds, distances in meters, money in dollars.
+var factStats = map[string]statID{
+	"completion":     {0xd3526971, 0, everyone},
+	"story":          {0xd3526971, 0xae6e9c22, everyone},
+	"together":       {0xfcf37417, 0, together},
+	"hands":          {0xfcf37417, 0x1c857fcb, everyone},
+	"jointRobberies": {0x3cc7fbb1, 0xdbe4bf79, 0xa305bf01},
+	"wantedTime":     {0x4771a1ee, 0xdf3407b5, everyone},
+	"wantedTimes":    {0xf0be0038, 0xd52465d7, everyone},
+	"longestWanted":  {0xa34c03a5, 0xdf3407b5, everyone},
+	"longestJason":   {0xa34c03a5, 0xdf3407b5, jason},
+	"longestLucia":   {0xa34c03a5, 0xdf3407b5, lucia},
+	"crimes":         {0x87217f52, 0xc06bbbd7, everyone},
+	"deaths":         {0xc17af4b3, 0, everyone},
+	"arrests":        {0x91f9a755, 0, everyone},
+	"shots":          {0x0213173c, 0x125b4637, everyone},
+	"masks":          {0x17ae107f, 0x7505ef42, everyone},
+	"vehicleTime":    {0x0f678e23, 0x579ffac8, everyone},
+	"walkTime":       {0x0f678e23, 0x36efdb93, everyone},
+	"vehicleMeters":  {0xd27ac355, 0x579ffac8, everyone},
+	"walkMeters":     {0xd27ac355, 0x36efdb93, everyone},
+	"runMeters":      {0xd27ac355, 0x68ab84b5, everyone},
+	"cars":           {0x2ca26a52, 0x69697274, everyone},
+	"motorcycles":    {0x2ca26a52, 0xe77840dc, everyone},
+	"boats":          {0x2ca26a52, 0x6910f770, everyone},
+	"helicopters":    {0x2ca26a52, 0xd3f50e77, everyone},
+	"planes":         {0x2ca26a52, 0x198530f1, everyone},
+	"earned":         {0xd5188146, 0, everyone},
+	"earnedJason":    {0xd5188146, 0, jason},
+	"earnedLucia":    {0xd5188146, 0, lucia},
+	"mods":           {0xf5f071e8, 0x09235861, everyone},
+	"tattoos":        {0xf5f071e8, 0xcbaaacff, everyone},
+	"food":           {0xf5f071e8, 0xa34b1939, everyone},
+	"registers":      {0x294bde17, 0, everyone},
+	"safes":          {0x555be214, 0, everyone},
+	"vaults":         {0xa3fcc411, 0, everyone},
+}
 
 var (
 	saveKey, _     = hex.DecodeString("76a15074d1daeea87a1d19efac61e8bab3cce5a19658c5f5cb998d2261919eb2")
@@ -47,8 +80,7 @@ var (
 	errNotStory    = errors.New("not a story save")
 )
 
-// Save is one save slot; times are in milliseconds, Saved in Unix seconds, Earned in dollars.
-// The fields after Lucia are 0 when the save does not have them.
+// Save is one save slot; times are in milliseconds, Saved in Unix seconds.
 type Save struct {
 	Title string `json:"title"`
 	Auto  bool   `json:"auto"`
@@ -57,27 +89,30 @@ type Save struct {
 	Jason int64  `json:"jason"`
 	Lucia int64  `json:"lucia"`
 
-	Together int64 `json:"together"`
-	Vehicle  int64 `json:"vehicle"`
-	Wanted   int64 `json:"wanted"`
-	Hands    int64 `json:"hands"`
-	Earned   int64 `json:"earned"`
+	Facts map[string]float64 `json:"facts"` // keyed as factStats, without the stats this save does not have
 }
 
 type intArray struct {
 	Data []int64 `json:"$data"`
 }
 
-// 64-bit stats are rows of (stat, detail, character, value); the first three index into name lists.
+// Rows are (stat, detail, character, value); the first three index into the name lists.
+type statRows struct {
+	Stat   intArray `json:"$0x92f37a48"`
+	Detail intArray `json:"$0x4d20ff5b"`
+	Who    intArray `json:"$0x46be9d78"`
+	Value  struct {
+		Data []float64 `json:"$data"`
+	} `json:"$0x450ce2f0"`
+}
+
 type statsJSON struct {
 	Root struct {
 		Stats struct {
-			Rows struct {
-				Stat   intArray `json:"$0x92f37a48"`
-				Detail intArray `json:"$0x4d20ff5b"`
-				Who    intArray `json:"$0x46be9d78"`
-				Value  intArray `json:"$0x450ce2f0"`
-			} `json:"$0x97232209"`
+			Int64   statRows `json:"$0x97232209"`
+			Int32   statRows `json:"$0x085ee24c"`
+			Counts  statRows `json:"$0x40ee3695"`
+			Floats  statRows `json:"$0x0d49085d"`
 			Names   intArray `json:"$0x50983a95"`
 			Details intArray `json:"$0x592f1d24"`
 			Who     intArray `json:"$0xe93457ea"`
@@ -131,14 +166,23 @@ func parseSave(raw []byte) (s Save, err error) {
 		break
 	}
 	st := stats.Root.Stats
-	values := map[statID]int64{}
-	for i, name := range st.Rows.Stat.Data {
-		id := statID{st.Names.Data[name], st.Details.Data[st.Rows.Detail.Data[i]], st.Who.Data[st.Rows.Who.Data[i]]}
-		values[id] = st.Rows.Value.Data[i]
+	values := map[statID]float64{}
+	for _, rows := range []statRows{st.Int64, st.Int32, st.Counts, st.Floats} {
+		for i, name := range rows.Stat.Data {
+			id := statID{st.Names.Data[name], st.Details.Data[rows.Detail.Data[i]], st.Who.Data[rows.Who.Data[i]]}
+			values[id] = rows.Value.Data[i]
+		}
 	}
 	total, ok := values[played]
 	if !ok {
 		return s, errors.New("no playtime in this save")
+	}
+
+	facts := map[string]float64{}
+	for name, id := range factStats {
+		if v, ok := values[id]; ok {
+			facts[name] = v
+		}
 	}
 
 	var title []uint16
@@ -149,9 +193,8 @@ func parseSave(raw []byte) (s Save, err error) {
 		Title: strings.TrimPrefix(string(utf16.Decode(title)), "(Autosave) "),
 		Auto:  string(raw[0x128:0x130]) == "SARC0015",
 		Saved: int64(u32(raw[0x20:])),
-		Total: total, Jason: values[playedJason], Lucia: values[playedLucia],
-		Together: values[playedBoth], Vehicle: values[timeInVehicle], Wanted: values[timeWanted],
-		Hands: values[holdingHands], Earned: values[moneyEarned],
+		Total: int64(total), Jason: int64(values[playedJason]), Lucia: int64(values[playedLucia]),
+		Facts: facts,
 	}, nil
 }
 

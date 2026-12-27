@@ -48,9 +48,15 @@ header h1 { font-size: 17px; margin-right: auto }
 .ring svg { display: block }
 .ring div { position: absolute; inset: 0; display: grid; place-content: center }
 #total { font-size: 31px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em }
-.people { height: var(--ground); display: flex; justify-content: center; gap: 60px; align-items: center }
+#shown { --ground: 194px }
+.people { height: 84px; display: flex; justify-content: center; gap: 60px; align-items: center }
 .people b { display: block; font-size: 19px; font-weight: 600 }
 .people i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px }
+
+.progress { height: 110px; display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); justify-content: center; gap: 44px; padding: 0 24px }
+.progress b { font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em }
+.track { height: 6px; border-radius: 3px; background: #33284a; margin-top: 9px; overflow: hidden }
+.track i { display: block; height: 100%; border-radius: 3px; background: #f5a45d }
 
 #list { list-style: none; padding: 0; overflow-y: auto; height: 0; min-height: 100% }
 .save { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; border-radius: 8px; cursor: pointer }
@@ -61,11 +67,15 @@ header h1 { font-size: 17px; margin-right: auto }
 .save span { font-variant-numeric: tabular-nums }
 .save small { grid-column: 1 / -1; font-size: 13px; color: var(--soft) }
 
-#facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0 }
-#facts li { background: var(--raised); border-radius: 10px; padding: 13px 18px }
-#facts b { display: block; font-size: 20px; font-weight: 600 }
+#facts { grid-column: 1 / -1; columns: 2; column-gap: 16px }
+#facts section { break-inside: avoid; background: var(--raised); border-radius: 10px; padding: 15px 20px 12px; margin-bottom: 16px }
+#facts h3 { font-size: 15px; margin-bottom: 5px }
+#facts ul { list-style: none; padding: 0 }
+#facts li { display: grid; grid-template-columns: 94px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0 }
+#facts b { font-size: 17px; font-weight: 600; white-space: nowrap }
 #facts span { color: var(--soft); font-size: 14px }
-#source { display: inline-block; margin-top: 16px; font-size: 13px; color: var(--soft) }
+#source { display: inline-block; font-size: 13px; color: var(--soft) }
+main:has(#empty:not([hidden])) + #source { margin-top: 16px }
 #source:hover { color: var(--text) }
 
 body.over::after { content: "Drop to open"; position: fixed; inset: 10px; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: 10px; background: #171122e6; font-size: 22px; font-weight: 600 }
@@ -73,7 +83,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
   body { padding: 0 16px 20px }
   #detail { grid-template-columns: minmax(0, 1fr) }
   #list { height: auto }
-  #facts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #facts { columns: 1 }
   .palm { opacity: .6 }
 }
 </style>
@@ -113,9 +123,13 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
         <p><b id="jason"></b><i style="background: var(--jason)"></i>Jason, <span id="jasonShare"></span></p>
         <p><b id="lucia"></b><i style="background: var(--lucia)"></i>Lucia, <span id="luciaShare"></span></p>
       </div>
+      <div class="progress">
+        <div id="completion"><b></b><p>100% completion</p><div class="track"><i></i></div></div>
+        <div id="story"><b></b><p>Story completion</p><div class="track"><i></i></div></div>
+      </div>
     </div>
     <ul id="list" aria-label="Your saves"></ul>
-    <ul id="facts" aria-label="Fun facts"></ul>
+    <div id="facts"></div>
   </section>
 </main>
 <a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
@@ -129,19 +143,55 @@ const describe = s => (s.auto ? 'Autosave' : 'Manual save') + ', ' +
 const key = s => [s.auto, s.saved, s.total].join();
 const saves = new Map();
 
-// Facts about the playtime; one is left out when the save has nothing for it.
-function facts(s) {
-  const percent = ms => `${Math.round(100 * ms / s.total)}%`, lead = s.jason - s.lucia;
-  return [
-    Math.abs(lead) >= 60000 && [lead > 0 ? 'Jason' : 'Lucia', `is your favorite, ${short(Math.abs(lead))} ahead of ${lead > 0 ? 'Lucia' : 'Jason'}`],
-    s.together && [percent(s.together), `with Jason and Lucia together, ${short(s.together)}`],
-    s.vehicle && [percent(s.vehicle), `in vehicles, ${short(s.vehicle)}`],
-    s.wanted && [percent(s.wanted), `wanted by the cops, ${short(s.wanted)}`],
-    s.hands >= 60000 && [short(s.hands), 'holding hands'],
-    s.earned && s.total >= 3.6e6 && ['$' + Math.round(s.earned / s.total * 3.6e6).toLocaleString('en-US'), 'earned per hour played'],
-  ].filter(Boolean);
-}
+const count = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const list = parts => parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
 
+// Groups of facts about a save as [big, rest]; one is left out when the save has nothing for it.
+function facts(s) {
+  const f = s.facts, percent = (part, all = s.total) => `${Math.round(100 * part / all)}%`, dollars = n => '$' + Math.round(n).toLocaleString('en-US');
+  const perHour = n => s.total >= 3.6e6 ? n / s.total * 3.6e6 : 0, rate = n => perHour(n) >= 1 ? `, about ${Math.round(perHour(n))} per hour` : '';
+  const lead = s.jason - s.lucia, richer = f.earnedLucia > f.earnedJason ? 'Lucia' : 'Jason';
+  const stolen = [[f.cars, 'car'], [f.motorcycles, 'motorcycle'], [f.boats, 'boat'], [f.helicopters, 'helicopter'], [f.planes, 'plane']].filter(x => x[0]);
+  const robbed = [[f.registers, 'cash register'], [f.safes, 'safe'], [f.vaults, 'vault']].filter(x => x[0]);
+  // The first kind is the big number and the others follow, as in "95" "cars stolen, plus 11 motorcycles".
+  const kinds = (all, done) => all.length && [all[0][0].toLocaleString('en-US'), count(...all[0]).replace(/^\S+ /, '') + ` ${done}` +
+    (all.length > 1 ? ', plus ' + list(all.slice(1).map(x => count(...x))) : '')];
+  const meters = (f.walkMeters ?? 0) + (f.runMeters ?? 0), km = m => `${Math.round(m / 1000).toLocaleString('en-US')} km`;
+  const number = (n, one, many) => n && [n.toLocaleString('en-US'), n === 1 ? one : many];
+  return [
+    ['Jason and Lucia', [
+      Math.abs(lead) >= 60000 && [lead > 0 ? 'Jason' : 'Lucia', `is your favorite, ${short(Math.abs(lead))} ahead of ${lead > 0 ? 'Lucia' : 'Jason'}`],
+      f.together && [percent(f.together), `of the time together, ${short(f.together)}`],
+      f.hands >= 60000 && [short(f.hands), 'holding hands'],
+      number(f.jointRobberies, 'robbery together', 'robberies together'),
+    ]],
+    ['Trouble', [
+      f.wantedTime && [percent(f.wantedTime), `of the time wanted, ${short(f.wantedTime)}`],
+      f.wantedTimes && [short(s.total / f.wantedTimes), `between wanted levels, wanted ${count(f.wantedTimes, 'time')}`],
+      f.longestWanted >= 60000 && [short(f.longestWanted), 'longest time wanted' + (f.longestJason === f.longestLucia ? '' : `, as ${f.longestLucia > f.longestJason ? 'Lucia' : 'Jason'}`)],
+      f.crimes && [f.crimes.toLocaleString('en-US'), `${f.crimes === 1 ? 'crime' : 'crimes'} reported${rate(f.crimes)}`],
+      f.deaths && [short(s.total / f.deaths), `between deaths, died ${count(f.deaths, 'time')}`],
+      number(f.arrests, 'arrest', 'arrests'),
+      f.shots && [f.shots.toLocaleString('en-US'), `${f.shots === 1 ? 'shot' : 'shots'} fired${rate(f.shots)}`],
+      number(f.masks, 'time you put on a mask', 'times you put on a mask'),
+    ]],
+    ['Getting around', [
+      f.vehicleTime && [percent(f.vehicleTime), `of the time in vehicles, ${short(f.vehicleTime)}`],
+      f.vehicleMeters >= 1000 && [km(f.vehicleMeters), 'in vehicles'],
+      f.walkTime && [percent(f.walkTime), `of the time just walking, ${short(f.walkTime)}`],
+      meters >= 1000 && [km(meters), 'walked and run'],
+      kinds(stolen, 'stolen'),
+    ]],
+    ['Money', [
+      f.earned && perHour(f.earned) && [dollars(perHour(f.earned)), 'earned per hour'],
+      f.earnedJason !== f.earnedLucia && f.earned && [richer, `earned more, ${percent(Math.max(f.earnedJason, f.earnedLucia), f.earned)} of the money`],
+      f.mods && [dollars(f.mods), 'spent on vehicle mods'],
+      f.tattoos && [dollars(f.tattoos), 'spent on tattoos'],
+      f.food && [dollars(f.food), 'spent on food'],
+      kinds(robbed, 'robbed'),
+    ]],
+  ].map(([title, all]) => [title, all.filter(Boolean)]).filter(([, all]) => all.length);
+}
 let shown;
 
 function draw() {
@@ -158,7 +208,17 @@ function draw() {
     $(who + 'Arc').setAttribute('stroke-dasharray', `${shown.total ? Math.max(0, to - from - gap) : 0} 100`);
     $(who + 'Arc').setAttribute('stroke-dashoffset', -from - gap / 2);
   }
-  $('facts').replaceChildren(...facts(shown).map(([big, rest]) => { const li = make('li', ''); li.append(make('b', big), make('span', rest)); return li }));
+  for (const what of ['completion', 'story']) {
+    const done = shown.facts[what];
+    $(what).hidden = done === undefined;
+    $(what).querySelector('b').textContent = `${done >= 100 ? 100 : Math.min(99, Math.round(done))}%`;   // 100% only when it is
+    $(what).querySelector('.track i').style.width = `${done}%`;
+  }
+  $('facts').replaceChildren(...facts(shown).map(([title, all]) => {
+    const group = document.createElement('section'), rows = document.createElement('ul');
+    rows.append(...all.map(([big, rest]) => { const li = document.createElement('li'); li.append(make('b', big), ' ', make('span', rest)); return li }));
+    group.append(make('h3', title), rows); return group;
+  }));
   $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map(s => {
     const li = document.createElement('li'), row = document.createElement('button');
     row.className = 'save';

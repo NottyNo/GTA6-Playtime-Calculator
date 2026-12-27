@@ -1,7 +1,7 @@
 # GTA 6 Playtime Calculator
 
 See how long you have played each of your GTA 6 saves, split by Jason and Lucia,
-plus a few facts such as the time spent driving, wanted or holding hands.
+plus a few facts such as the time spent driving, wanted or holding hands, and what you stole and spent.
 
 ![The app with example saves](screenshot.png)
 
