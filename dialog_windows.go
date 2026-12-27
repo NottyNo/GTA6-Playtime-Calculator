@@ -13,7 +13,9 @@ var (
 	coUninitialize      = ole32.NewProc("CoUninitialize")
 	coCreateInstance    = ole32.NewProc("CoCreateInstance")
 	coTaskMemFree       = ole32.NewProc("CoTaskMemFree")
-	getForegroundWindow = syscall.NewLazyDLL("user32.dll").NewProc("GetForegroundWindow")
+	user32              = syscall.NewLazyDLL("user32.dll")
+	getForegroundWindow = user32.NewProc("GetForegroundWindow")
+	messageBox          = user32.NewProc("MessageBoxW")
 
 	clsidFileOpenDialog = syscall.GUID{Data1: 0xdc1c5a9c, Data2: 0xe88a, Data3: 0x4dde, Data4: [8]byte{0xa5, 0xa1, 0x60, 0xf8, 0x2a, 0x20, 0xae, 0xf7}}
 	iidFileOpenDialog   = syscall.GUID{Data1: 0xd57c7288, Data2: 0xd4ad, Data3: 0x4768, Data4: [8]byte{0xbe, 0x02, 0x9d, 0x96, 0x95, 0x32, 0xd9, 0x60}}
@@ -104,4 +106,12 @@ func chooseFolder() (string, error) {
 		length++
 	}
 	return syscall.UTF16ToString(name[:length]), nil
+}
+
+// tell shows a message and waits until it is closed.
+func tell(text string) {
+	words, _ := syscall.UTF16PtrFromString(text)
+	title, _ := syscall.UTF16PtrFromString("GTA 6 Playtime")
+	const warning, onTop = 0x30, 0x40000
+	messageBox.Call(0, uintptr(unsafe.Pointer(words)), uintptr(unsafe.Pointer(title)), warning|onTop)
 }

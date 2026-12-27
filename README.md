@@ -26,9 +26,10 @@ For each save you see the total playtime, the time as Jason and as Lucia, 100% c
 
 ## Use it
 
-You need 64-bit Windows with Edge or Chrome.
+**There is nothing to install.** The app is a single file for 64-bit Windows 10 or 11, and it needs no setup, no admin rights and no other programs.
+It opens in Edge, which comes with Windows, or in Chrome or your default browser.
 
-1. Download `GTA6Playtime.exe` from the [latest release](https://github.com/NottyNo/GTA6-Playtime-Calculator/releases/latest) and start it. There is nothing to install.
+1. Download `GTA6Playtime.exe` from the [latest release](https://github.com/NottyNo/GTA6-Playtime-Calculator/releases/latest) and double-click it.
 2. Choose the folder with your saves. The app remembers it and opens it by itself next time. You can also open or drop single files.
 3. Pick a save from the list, switch between the tabs, or click **Wrapped**.
 
@@ -40,9 +41,9 @@ The app only reads your saves, and they never leave your PC. It stores one thing
 The program isn't signed, so Windows may show a "Windows protected your PC" warning. To start it anyway, click
 **More info**, then **Run anyway**.
 
-## Build it
+## Build it yourself (only for developers)
 
-You need [Go](https://go.dev/dl/) 1.25 or newer, and nothing else.
+Players can skip this. To build the app you need [Go](https://go.dev/dl/) 1.25 or newer, and nothing else.
 
 ```
 go test .
