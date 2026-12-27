@@ -1,5 +1,5 @@
 // The Wrapped: a full-screen story about the save on show, with a picture to share at the end.
-// Uses $, make, time, short, count, list and shown from index.html, and scenes from scenes.js.
+// Uses $, make, countUp, time, short, count, list and shown from index.html, and scenes from scenes.js.
 let slides = [], at = 0;
 
 // The play style is the activity furthest above its usual share of the playtime. The usual shares are our own guesses.
@@ -94,19 +94,16 @@ async function card(s) {
 }
 
 // Numbers count up; words come in letter by letter.
-let counting;
+let rising;
 function present(kind, big) {
   const h2 = document.createElement('h2');
-  cancelAnimationFrame(counting);
+  cancelAnimationFrame(rising);
   if (scenes.still.matches) h2.textContent = big;
   else if (/\d/.test(big) && kind !== 'intro') {
     const start = performance.now() + 250, tick = now => {
       const done = Math.min(1, Math.max(0, (now - start) / 1500)), part = 1 - (1 - done) ** 4;
-      h2.textContent = big.replace(/[\d,]+/g, n => {
-        const v = Math.round(n.replaceAll(',', '') * part);
-        return n.includes(',') ? v.toLocaleString('en-US') : String(v).padStart(n.startsWith('0') ? 2 : 1, '0');
-      });
-      if (done < 1) counting = requestAnimationFrame(tick);
+      h2.textContent = countUp(big, part);
+      if (done < 1) rising = requestAnimationFrame(tick);
     };
     tick(start);
   } else {
@@ -130,7 +127,7 @@ async function show(i) {
   $('pause').hidden = last || scenes.still.matches;
   scenes.show(last ? 'card' : slides[at][0]);
   if (last) {
-    cancelAnimationFrame(counting);
+    cancelAnimationFrame(rising);
     const picture = await card(shown);
     if (at !== i) return;   // moved on while it was drawn
     page.className = 'card'; page.replaceChildren(picture);
@@ -151,7 +148,7 @@ $('openWrapped').onclick = async () => {
   await scenes.start($('scene'), shown);
   show(0); $('next').focus();
 };
-$('wrapped').onclose = () => { scenes.stop(); cancelAnimationFrame(counting); $('steps').replaceChildren() };
+$('wrapped').onclose = () => { scenes.stop(); cancelAnimationFrame(rising); $('steps').replaceChildren() };
 $('steps').onanimationend = () => step(1);   // the bar of the current slide has filled up
 $('pause').onclick = () => pause(!$('wrapped').classList.contains('paused'));
 $('again').onclick = () => { show(0); $('next').focus() };

@@ -49,7 +49,11 @@ header h1 { font-size: 17px; white-space: nowrap }
 .ring { position: relative; width: 250px; margin: 12px auto 16px }
 .ring svg { display: block }
 .ring div { position: absolute; inset: 0; display: grid; place-content: center }
-#total, .people b, .progress b { font-variant-numeric: tabular-nums }
+/* While a save loads in, --part goes from 0 to 1. Rows appear one after another, by their place --at from 0 to 1. */
+#rows p, #versus tr, #list li { opacity: clamp(0, calc(var(--part, 1) * 2.5 - var(--at, 0) * 1.5), 1) }
+#title, #when { opacity: var(--part, 1) }
+#rows .track i, .duel { transform: scaleX(var(--part, 1)); transform-origin: left }
+#rows b, #total, .people b, .progress b { font-variant-numeric: tabular-nums }
 #total { font-size: 31px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em }
 #shown { --ground: 194px }
 .people { height: 84px; display: flex; justify-content: center; gap: 60px; align-items: center }
@@ -238,6 +242,13 @@ const key = s => [s.auto, s.saved, s.total].join();
 const saves = new Map();   // everything in the list, by key
 
 const percentDone = n => n >= 100 ? 100 : Math.min(99, Math.round(n));   // 100 only when it is
+// The text with its numbers a part of the way up, written the way they end up: 1,234 or 6.3 or 2 h 05 min.
+const countUp = (text, part) => part === 1 ? text : text.replace(/( h )?(\d[\d,]*)(\.\d+)?/g, (all, hours, whole, decimals) => {
+  const v = (whole.replaceAll(',', '') + (decimals ?? '')) * part;
+  if (hours) return hours + String(Math.floor(v)).padStart(2, '0');   // minutes behind hours always have two digits
+  return decimals ? v.toFixed(decimals.length - 1) : Math.round(v).toLocaleString('en-US');
+});
+const counting = (e, text = e.textContent) => { e.dataset.count = text; return e };   // marks a number that loads in with the circle
 const count = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const list = parts => parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
 
@@ -266,7 +277,8 @@ function drawVersus(s) {
         for (const [n, color] of [[a, '--jason'], [b, '--lucia']]) if (n) { const e = document.createElement('i'); e.style.flexGrow = n / (a + b); e.style.background = `var(${color})`; bar.append(e) }
         middle.append(bar);
       }
-      tr.append(make('td', write(a)), middle, make('td', write(b)));
+      const cells = [a, b].map(n => make('td', write(n))); if (!named) cells.forEach(e => counting(e));
+      tr.append(cells[0], middle, cells[1]); tr.style.setProperty('--at', body.rows.length / (rows.length + 1));
       if (!named && a !== b) (a > b ? tr.firstChild : tr.lastChild).className = 'lead';
     }
     return table;
@@ -397,8 +409,9 @@ function drawFacts() {
   }));
   $('rows').setAttribute('aria-label', open[0]);
   $('rows').className = open[2];
-  $('rows').replaceChildren(...open[1].map(([big, rest, share]) => {
-    const e = document.createElement('p'); e.append(make('b', big), ' ', make('span', rest));
+  $('rows').replaceChildren(...open[1].map(([big, rest, share], i, all) => {
+    const e = document.createElement('p'), b = make('b', big); e.append(b, ' ', make('span', rest)); e.style.setProperty('--at', i / all.length);
+    if (open[2] !== 'wide') counting(b);   // the numbers in names stay as they are
     if (share !== undefined) { const track = make('span', ''), bar = document.createElement('i'); track.className = 'track'; bar.style.width = `${share}%`; track.append(bar); e.append(track) }
     return e;
   }));
@@ -430,19 +443,34 @@ function drawCircle(part) {
   }
 }
 
-let drawn, circling;   // key of the save in the circle, and the running animation
-function animateCircle() {
-  cancelAnimationFrame(circling);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return drawCircle(1);
+// Loads the rest of the screen in step with the circle.
+function load(part, withList) {
+  drawCircle(part);
+  const areas = withList ? [$('shown'), $('facts'), $('list')] : [$('shown'), $('facts')];
+  for (const area of areas) {
+    area.style.setProperty('--part', part);
+    area.ariaBusy = String(part < 1);   // screen readers wait for the final numbers
+    for (const e of area.querySelectorAll('[data-count]')) e.textContent = countUp(e.dataset.count, part);
+  }
+}
+
+let drawn, listed, loading;   // the save and the list on screen, and the running animation
+function animate() {
+  const list = [...saves.keys()].sort().join(), withList = list !== listed;   // picking a save leaves the list alone
+  if (key(shown) === drawn && !withList) return;
+  // A new save in the list must not restart the circle, and an unfinished list must not stay half loaded.
+  cancelAnimationFrame(loading); load(1, true);
+  if (key(shown) === drawn) { listed = list; return }
+  drawn = key(shown); listed = list;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let start;
-  $('shown').ariaBusy = 'true';   // screen readers wait for the final numbers
-  drawCircle(0);
+  load(0, withList);
   const tick = now => {
     const x = Math.min(1, (now - (start ??= now)) / 1400);
-    drawCircle(x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);   // starts and ends gently
-    if (x < 1) circling = requestAnimationFrame(tick); else $('shown').ariaBusy = 'false';
+    load(x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2, withList);   // starts and ends gently
+    if (x < 1) loading = requestAnimationFrame(tick);
   };
-  circling = requestAnimationFrame(tick);
+  loading = requestAnimationFrame(tick);
 }
 
 function draw() {
@@ -451,16 +479,16 @@ function draw() {
   for (const e of document.querySelectorAll('[data-add]')) e.hidden = false;
   $('title').textContent = shown.title;
   $('when').textContent = describe(shown);
-  if (key(shown) !== drawn) { drawn = key(shown); animateCircle() }
   drawFacts();
-  $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map(s => {
+  $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map((s, i, all) => {
     const li = document.createElement('li'), row = document.createElement('button');
     row.className = 'save';
-    row.append(make('b', s.title), make('span', time(s.total)), make('small', describe(s)));
+    row.append(make('b', s.title), counting(make('span', time(s.total))), make('small', describe(s))); li.style.setProperty('--at', i / all.length);
     row.setAttribute('aria-pressed', s === shown);
     row.onclick = () => { shown = s; draw(); $('list').querySelector('[aria-pressed=true]').focus() };
     li.append(row); return li;
   }));
+  animate();
 }
 
 const newest = some => some.reduce((a, b) => b.saved > a.saved ? b : a);
