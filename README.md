@@ -1,6 +1,7 @@
 # GTA 6 Playtime Calculator
 
-See how long you have played each of your GTA 6 saves, split by Jason and Lucia.
+See how long you have played each of your GTA 6 saves, split by Jason and Lucia,
+plus a few facts such as the time spent driving, wanted or holding hands.
 
 ![The app with example saves](screenshot.png)
 
@@ -36,9 +37,9 @@ go-winres simply --icon web/icon.png --manifest gui --arch amd64
 
 | File | What it does |
 |---|---|
-| `save.go` | Decrypts and unpacks a save and reads its "time played" stat |
+| `save.go` | Decrypts and unpacks a save and reads its playtime stats |
 | `main.go` | Serves the window on a local port and quits when it closes |
-| `web/index.html` | The window |
+| `web/` | The window |
 
 The save format, its key and the stat ids come from the work of
 [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt),

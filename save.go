@@ -14,14 +14,30 @@ import (
 )
 
 // Save format (ASAV header, AES-256-CTR, LZ4 block, JSAV sections) and key as published in
-// github.com/alfizari/GTA-6-Save-decrypt and github.com/appdoze/gta6-save-cli.
+// github.com/alfizari/GTA-6-Save-decrypt and github.com/appdoze/gta6-save-cli;
+// stat ids from github.com/Twiggy4K/gta-vi-save-tools.
 const (
 	headerSize   = 0x170
 	statsSection = 0x0635cbd9
-	timePlayed   = 0xfcf37417
-	everyone     = 0x5b5eeffe
-	jason        = 0x25350e5c
-	lucia        = 0xb3634b85
+
+	everyone = 0x5b5eeffe
+	jason    = 0x25350e5c
+	lucia    = 0xb3634b85
+	together = 0x99b6b6dc
+)
+
+// statID names one stat: what is counted, in which detail (0 = all), and for whom.
+type statID struct{ name, detail, who int64 }
+
+var (
+	played        = statID{0xfcf37417, 0, everyone}
+	playedJason   = statID{0xfcf37417, 0, jason}
+	playedLucia   = statID{0xfcf37417, 0, lucia}
+	playedBoth    = statID{0xfcf37417, 0, together}
+	holdingHands  = statID{0xfcf37417, 0x1c857fcb, everyone}
+	timeInVehicle = statID{0x0f678e23, 0x579ffac8, everyone}
+	timeWanted    = statID{0x4771a1ee, 0xdf3407b5, everyone}
+	moneyEarned   = statID{0xd5188146, 0, everyone}
 )
 
 var (
@@ -31,7 +47,8 @@ var (
 	errNotStory    = errors.New("not a story save")
 )
 
-// Save is one save slot; times are in milliseconds, Saved in Unix seconds.
+// Save is one save slot; times are in milliseconds, Saved in Unix seconds, Earned in dollars.
+// The fields after Lucia are 0 when the save does not have them.
 type Save struct {
 	Title string `json:"title"`
 	Auto  bool   `json:"auto"`
@@ -39,6 +56,12 @@ type Save struct {
 	Total int64  `json:"total"`
 	Jason int64  `json:"jason"`
 	Lucia int64  `json:"lucia"`
+
+	Together int64 `json:"together"`
+	Vehicle  int64 `json:"vehicle"`
+	Wanted   int64 `json:"wanted"`
+	Hands    int64 `json:"hands"`
+	Earned   int64 `json:"earned"`
 }
 
 type intArray struct {
@@ -108,13 +131,12 @@ func parseSave(raw []byte) (s Save, err error) {
 		break
 	}
 	st := stats.Root.Stats
-	ms := map[int64]int64{}
+	values := map[statID]int64{}
 	for i, name := range st.Rows.Stat.Data {
-		if st.Names.Data[name] == timePlayed && st.Details.Data[st.Rows.Detail.Data[i]] == 0 {
-			ms[st.Who.Data[st.Rows.Who.Data[i]]] = st.Rows.Value.Data[i]
-		}
+		id := statID{st.Names.Data[name], st.Details.Data[st.Rows.Detail.Data[i]], st.Who.Data[st.Rows.Who.Data[i]]}
+		values[id] = st.Rows.Value.Data[i]
 	}
-	total, ok := ms[everyone]
+	total, ok := values[played]
 	if !ok {
 		return s, errors.New("no playtime in this save")
 	}
@@ -127,7 +149,9 @@ func parseSave(raw []byte) (s Save, err error) {
 		Title: strings.TrimPrefix(string(utf16.Decode(title)), "(Autosave) "),
 		Auto:  string(raw[0x128:0x130]) == "SARC0015",
 		Saved: int64(u32(raw[0x20:])),
-		Total: total, Jason: ms[jason], Lucia: ms[lucia],
+		Total: total, Jason: values[playedJason], Lucia: values[playedLucia],
+		Together: values[playedBoth], Vehicle: values[timeInVehicle], Wanted: values[timeWanted],
+		Hands: values[holdingHands], Earned: values[moneyEarned],
 	}, nil
 }
 

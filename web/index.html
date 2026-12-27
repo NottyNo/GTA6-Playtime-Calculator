@@ -7,114 +7,158 @@
 <style>
 :root {
   color-scheme: dark;
-  --back: #1f1f1f; --side: #181818; --raised: #2d2d2d; --line: #333; --text: #f0f0f0; --soft: #a8a8a8; --accent: #5aa5ec;
-  --jason: #3b88d0; --lucia: #d9567a;
+  --back: #171122; --raised: #251c36; --line: #392d4e; --text: #f5f0f7; --soft: #b7abc4; --accent: #ff8aa8;
+  --jason: #2f9bd8; --lucia: #e5568c;
   font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
-body { height: 100vh; display: grid; grid-template-columns: 300px minmax(0, 1fr); background: var(--back); color: var(--text) }
-h1, h2 { font-weight: 600 }
+body { min-height: 100vh; padding: 0 28px 24px; background: var(--back); color: var(--text) }
+h1, h2, h3 { font-weight: 600 }
+.soft { color: var(--soft) }
 
-aside { display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line) }
-aside h1 { font-size: 15px; padding: 18px 20px 12px }
-#list { list-style: none; padding: 0 8px; flex: 1; overflow-y: auto }
-.save { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 9px 12px; border-radius: 6px; cursor: pointer }
-.save:hover { background: #242424 }
+header { display: flex; align-items: center; gap: 8px; height: 70px }
+header h1 { font-size: 17px; margin-right: auto }
+.button { position: relative; text-align: center; padding: 7px 16px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); cursor: pointer }
+.button:hover { background: #31264a }
+.button.main { background: var(--accent); border-color: var(--accent); color: #33071a; font-weight: 600 }
+.button.main:hover { background: #ffa3bb }
+.button input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 0; cursor: pointer }
+.button:focus-within, .save:focus-visible, #source:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+#problem { background: #4a1f33; color: #ffcbd8; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; overflow-wrap: anywhere }
+#problem:empty { display: none }
+
+/* The dusk picture: sky, a palm on each side and dark ground at the bottom. */
+.scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 12px; text-align: center; --ground: 84px;
+  background: linear-gradient(#150d22, #150d22) bottom / 100% var(--ground) no-repeat, linear-gradient(#21153a, #4a2154 45%, #8d3a5c 78%, #b9614f) }
+.palm { position: absolute; z-index: -1; bottom: calc(var(--ground) - 2px); height: 290px }
+.palm.left { left: -14px }
+.palm.right { right: -26px; height: 235px; transform: scaleX(-1) }
+
+#empty { padding: 88px 24px 0; height: 520px }
+#empty h2 { font-size: 26px; margin-bottom: 8px }
+#empty .row { display: flex; gap: 8px; justify-content: center; margin: 24px 0 }
+#empty .soft { position: absolute; inset: auto 24px 0; height: var(--ground); display: grid; align-content: center }
+
+#detail { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px }
+#shown { padding-top: 18px }
+#shown h2 { font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; padding: 0 24px }
+#when { color: #d9cde2 }
+.ring { position: relative; width: 250px; margin: 12px auto 16px }
+.ring svg { display: block }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center }
+#total { font-size: 31px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em }
+.people { height: var(--ground); display: flex; justify-content: center; gap: 60px; align-items: center }
+.people b { display: block; font-size: 19px; font-weight: 600 }
+.people i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px }
+
+#list { list-style: none; padding: 0; overflow-y: auto; height: 0; min-height: 100% }
+.save { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; border-radius: 8px; cursor: pointer }
+.save:hover { background: #1f172e }
 .save[aria-pressed=true] { background: var(--raised) }
+.save:focus-visible { outline-offset: -2px }
 .save b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .save span { font-variant-numeric: tabular-nums }
 .save small { grid-column: 1 / -1; font-size: 13px; color: var(--soft) }
-.add { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line) }
 
-#source { padding: 12px 20px; font-size: 13px; color: var(--soft); align-self: start }
+#facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0 }
+#facts li { background: var(--raised); border-radius: 10px; padding: 13px 18px }
+#facts b { display: block; font-size: 20px; font-weight: 600 }
+#facts span { color: var(--soft); font-size: 14px }
+#source { display: inline-block; margin-top: 16px; font-size: 13px; color: var(--soft) }
 #source:hover { color: var(--text) }
-#source:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px }
 
-.button { position: relative; flex: 1; text-align: center; padding: 7px 14px; border-radius: 5px; background: var(--raised); border: 1px solid #3d3d3d; cursor: pointer }
-.button:hover { background: #363636 }
-.button.main { background: var(--accent); border-color: var(--accent); color: #08192a; font-weight: 600 }
-.button.main:hover { background: #74b4f0 }
-.button input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 0; cursor: pointer }
-.button:focus-within, .save:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
-.save:focus-visible { outline-offset: -2px }
-
-main { overflow-y: auto; padding: 44px 48px }
-#problem { background: #402328; color: #ffc4ce; border-radius: 6px; padding: 10px 14px; margin-bottom: 24px; overflow-wrap: anywhere }
-#problem:empty { display: none }
-#detail { max-width: 620px }
-#detail h2 { font-size: 24px; line-height: 1.25; overflow-wrap: anywhere }
-.soft { color: var(--soft) }
-#total { font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; margin: 36px 0 2px }
-.person { margin-top: 28px }
-.person p { display: flex; gap: 12px }
-.person b { font-weight: 600; margin-right: auto }
-.track { height: 8px; border-radius: 4px; background: var(--raised); margin-top: 9px }
-.track i { display: block; height: 100%; border-radius: 4px }
-#empty { max-width: 460px; margin: 17vh auto 0; text-align: center }
-#empty h2 { font-size: 22px; margin-bottom: 8px }
-#empty p + p { margin-top: 10px }
-#empty .row { display: flex; gap: 8px; width: 270px; margin: 22px auto }
-body.over::after { content: "Drop to open"; position: fixed; inset: 10px; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: 10px; background: #1f1f1fe6; font-size: 22px; font-weight: 600 }
-@media (max-width: 680px) {
-  body { height: auto; min-height: 100vh; grid-template-columns: minmax(0, 1fr); align-content: start }
-  aside { order: 2; border: 0; border-top: 1px solid var(--line) }
-  main { padding: 28px 22px }
-  #empty { margin-top: 5vh }
+body.over::after { content: "Drop to open"; position: fixed; inset: 10px; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: 10px; background: #171122e6; font-size: 22px; font-weight: 600 }
+@media (max-width: 760px) {
+  body { padding: 0 16px 20px }
+  #detail { grid-template-columns: minmax(0, 1fr) }
+  #list { height: auto }
+  #facts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .palm { opacity: .6 }
 }
 </style>
-<aside>
+<header>
   <h1>GTA 6 Playtime</h1>
-  <ul id="list"></ul>
-  <a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
-  <div class="add" id="add" hidden>
-    <label class="button">Open file<input type="file" id="file" multiple></label>
-    <label class="button">Open folder<input type="file" id="folder" webkitdirectory></label>
-  </div>
-</aside>
+  <label class="button" data-add hidden>Open file<input type="file" id="file" multiple></label>
+  <label class="button" data-add hidden>Open folder<input type="file" id="folder" webkitdirectory></label>
+</header>
 <main>
   <p id="problem" role="alert"></p>
-  <section id="empty">
+  <section id="empty" class="scene">
+    <img class="palm left" src="palm.svg" alt=""><img class="palm right" src="palm.svg" alt="">
     <h2>Open a GTA 6 save</h2>
     <p>Choose a save file or folder, or drop it anywhere in this window.</p>
     <div class="row">
       <label class="button main">Open file<input type="file" id="file2" multiple></label>
       <label class="button">Open folder<input type="file" id="folder2" webkitdirectory></label>
     </div>
-    <p class="soft">Emulator saves are files named 0 inside folders that start with SARC. Decrypted PS5 saves work too.</p>
-    <p class="soft">Your saves are only read, and they never leave this PC.</p>
+    <div class="soft">
+      <p>Emulator saves are files named 0 inside folders that start with SARC. Decrypted PS5 saves work too.</p>
+      <p>Your saves are only read, and they never leave this PC.</p>
+    </div>
   </section>
-  <section id="detail" aria-live="polite" hidden>
-    <h2 id="title"></h2>
-    <p class="soft" id="when"></p>
-    <p id="total"></p>
-    <p class="soft">Total playtime</p>
-    <div class="person"><p><b>Jason</b><span id="jason"></span><span class="soft" id="jasonShare"></span></p><div class="track"><i id="jasonBar" style="background: var(--jason)"></i></div></div>
-    <div class="person"><p><b>Lucia</b><span id="lucia"></span><span class="soft" id="luciaShare"></span></p><div class="track"><i id="luciaBar" style="background: var(--lucia)"></i></div></div>
+  <section id="detail" hidden>
+    <div id="shown" class="scene" aria-live="polite">
+      <img class="palm left" src="palm.svg" alt=""><img class="palm right" src="palm.svg" alt="">
+      <h2 id="title"></h2>
+      <p id="when"></p>
+      <div class="ring">
+        <svg viewBox="0 0 250 250" fill="none" stroke-width="20" aria-hidden="true">
+          <circle cx="125" cy="125" r="124" fill="#171122"/>
+          <g transform="rotate(-90 125 125)"><circle id="jasonArc" cx="125" cy="125" r="108" pathLength="100" stroke="var(--jason)"/><circle id="luciaArc" cx="125" cy="125" r="108" pathLength="100" stroke="var(--lucia)"/></g>
+        </svg>
+        <div><p id="total"></p><p class="soft">Total playtime</p></div>
+      </div>
+      <div class="people">
+        <p><b id="jason"></b><i style="background: var(--jason)"></i>Jason, <span id="jasonShare"></span></p>
+        <p><b id="lucia"></b><i style="background: var(--lucia)"></i>Lucia, <span id="luciaShare"></span></p>
+      </div>
+    </div>
+    <ul id="list" aria-label="Your saves"></ul>
+    <ul id="facts" aria-label="Fun facts"></ul>
   </section>
 </main>
+<a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
 <script>
 const $ = id => document.getElementById(id);
 const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
 const time = ms => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` };
+const short = ms => ms < 3.6e6 ? `${Math.floor(ms / 60000)} min` : time(ms);
 const describe = s => (s.auto ? 'Autosave' : 'Manual save') + ', ' +
   new Date(s.saved * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const key = s => [s.auto, s.saved, s.total].join();
 const saves = new Map();
+
+// Facts about the playtime; one is left out when the save has nothing for it.
+function facts(s) {
+  const percent = ms => `${Math.round(100 * ms / s.total)}%`, lead = s.jason - s.lucia;
+  return [
+    Math.abs(lead) >= 60000 && [lead > 0 ? 'Jason' : 'Lucia', `is your favorite, ${short(Math.abs(lead))} ahead of ${lead > 0 ? 'Lucia' : 'Jason'}`],
+    s.together && [percent(s.together), `with Jason and Lucia together, ${short(s.together)}`],
+    s.vehicle && [percent(s.vehicle), `in vehicles, ${short(s.vehicle)}`],
+    s.wanted && [percent(s.wanted), `wanted by the cops, ${short(s.wanted)}`],
+    s.hands >= 60000 && [short(s.hands), 'holding hands'],
+    s.earned && s.total >= 3.6e6 && ['$' + Math.round(s.earned / s.total * 3.6e6).toLocaleString('en-US'), 'earned per hour played'],
+  ].filter(Boolean);
+}
+
 let shown;
 
 function draw() {
   $('empty').hidden = true;
-  $('detail').hidden = $('add').hidden = false;
+  $('detail').hidden = false;
+  for (const e of document.querySelectorAll('[data-add]')) e.hidden = false;
   $('title').textContent = shown.title;
   $('when').textContent = describe(shown);
   $('total').textContent = time(shown.total);
-  for (const who of ['jason', 'lucia']) {
-    const share = shown.total ? 100 * shown[who] / shown.total : 0;
+  const share = shown.total ? 100 * shown.jason / shown.total : 0, gap = share > 1 && share < 99 ? .5 : 0;
+  for (const [who, from, to] of [['jason', 0, share], ['lucia', share, 100]]) {
     $(who).textContent = time(shown[who]);
-    $(who + 'Share').textContent = `${Math.round(share)}%`;
-    $(who + 'Bar').style.width = `${share}%`;
+    $(who + 'Share').textContent = `${Math.round(shown.total ? to - from : 0)}%`;
+    $(who + 'Arc').setAttribute('stroke-dasharray', `${shown.total ? Math.max(0, to - from - gap) : 0} 100`);
+    $(who + 'Arc').setAttribute('stroke-dashoffset', -from - gap / 2);
   }
+  $('facts').replaceChildren(...facts(shown).map(([big, rest]) => { const li = make('li', ''); li.append(make('b', big), make('span', rest)); return li }));
   $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map(s => {
     const li = document.createElement('li'), row = document.createElement('button');
     row.className = 'save';

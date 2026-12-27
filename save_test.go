@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// fakeSave builds an encrypted autosave with 5 s played: 2 s as Jason, 3 s as Lucia.
+// fakeSave builds an encrypted autosave with 5 s played: 2 s as Jason, 3 s as Lucia, 99 ms holding hands.
 func fakeSave() []byte {
 	put := binary.LittleEndian.PutUint32
 	js := `{"$0x7a47cb05":{"$0x0635cbd9":{"$0x97232209":{` +
@@ -51,7 +51,7 @@ func fakeSave() []byte {
 func TestParseSave(t *testing.T) {
 	raw := fakeSave()
 	got, err := parseSave(raw)
-	want := Save{Title: "Test", Auto: true, Saved: 1000, Total: 5000, Jason: 2000, Lucia: 3000}
+	want := Save{Title: "Test", Auto: true, Saved: 1000, Total: 5000, Jason: 2000, Lucia: 3000, Hands: 99}
 	if err != nil || got != want {
 		t.Fatalf("got %+v, %v", got, err)
 	}
