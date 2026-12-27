@@ -18,7 +18,8 @@ h1, h2, h3 { font-weight: 600 }
 .soft { color: var(--soft) }
 
 header { display: flex; align-items: center; gap: 8px; height: 70px }
-header h1 { font-size: 17px; margin-right: auto }
+header h1 { font-size: 17px; white-space: nowrap }
+#where { flex: 1; min-width: 0; margin: 2px 12px 0 8px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .button { font: inherit; color: inherit; position: relative; text-align: center; padding: 7px 16px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); cursor: pointer }
 .button:hover { background: #31264a }
 .button.main { background: var(--accent); border-color: var(--accent); color: #33071a; font-weight: 600 }
@@ -109,23 +110,25 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
   #list { height: auto }
   #facts { columns: 1 }
   .palm { opacity: .6 }
+  #where { visibility: hidden }
 }
 </style>
 <header>
   <h1>GTA 6 Playtime</h1>
+  <p id="where" class="soft"></p>
   <button class="button main" id="openWrapped" data-add hidden>Wrapped</button>
   <label class="button" data-add hidden>Open file<input type="file" id="file" multiple></label>
-  <label class="button" data-add hidden>Open folder<input type="file" id="folder" webkitdirectory></label>
+  <button class="button choose" data-add hidden>Choose folder</button>
 </header>
 <main>
   <p id="problem" role="alert"></p>
-  <section id="empty" class="scene">
+  <section id="empty" class="scene" hidden>
     <img class="palm left" src="palm.svg" alt=""><img class="palm right" src="palm.svg" alt="">
-    <h2>Open a GTA 6 save</h2>
-    <p>Choose a save file or folder, or drop it anywhere in this window.</p>
+    <h2>Where are your GTA 6 saves?</h2>
+    <p>Choose the folder once, and the app opens it by itself next time.</p>
     <div class="row">
-      <label class="button main">Open file<input type="file" id="file2" multiple></label>
-      <label class="button">Open folder<input type="file" id="folder2" webkitdirectory></label>
+      <button class="button main choose">Choose folder</button>
+      <label class="button">Open file<input type="file" id="file2" multiple></label>
     </div>
     <div class="soft">
       <p>Emulator saves are files named 0 inside folders that start with SARC. Decrypted PS5 saves work too.</p>
@@ -157,6 +160,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
     <div id="facts"></div>
   </section>
 </main>
+<input type="file" id="folder" webkitdirectory hidden>
 <a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
 <dialog id="wrapped" class="scene" aria-label="GTA 6 Wrapped">
   <img class="palm left" src="palm.svg" alt=""><img class="palm right" src="palm.svg" alt="">
@@ -177,7 +181,7 @@ const short = ms => ms < 3.6e6 ? `${Math.floor(ms / 60000)} min` : time(ms);
 const describe = s => (s.auto ? 'Autosave' : 'Manual save') + ', ' +
   new Date(s.saved * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const key = s => [s.auto, s.saved, s.total].join();
-const saves = new Map();
+const saves = new Map();   // everything in the list, by key
 
 const percentDone = n => n >= 100 ? 100 : Math.min(99, Math.round(n));   // 100 only when it is
 const count = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -266,6 +270,54 @@ function draw() {
   }));
 }
 
+const newest = some => some.reduce((a, b) => b.saved > a.saved ? b : a);
+let folder = { path: '', saves: [], failed: [] }, opened = [], busy = false;   // opened: saves added as files or dropped
+
+function update() {
+  saves.clear();
+  for (const s of [...folder.saves, ...opened]) if (!saves.has(key(s))) saves.set(key(s), s);
+  $('where').textContent = $('where').title = folder.saves.length ? folder.path : '';
+  for (const e of document.querySelectorAll('header .choose')) e.textContent = folder.saves.length ? 'Change folder' : 'Choose folder';
+  if (!saves.size) { $('empty').hidden = false; return }
+  shown = shown && saves.get(key(shown)) || newest([...saves.values()]);
+  draw();
+}
+
+const unreadable = failed => failed.length ? `Could not read ${failed.length} save file(s). ${failed.join('; ')}.` : '';
+const closed = 'The app does not answer. If it was closed, open it again.';
+
+async function chooseFolder() {
+  if (busy) return;
+  busy = true; $('problem').textContent = '';
+  for (const e of document.querySelectorAll('.choose')) e.disabled = true;
+  try {
+    const answer = await fetch('/folder', { method: 'POST' });
+    if (answer.status === 501) $('folder').click();   // no Windows dialog here, so use the browser's
+    else if (answer.status === 200) {
+      const got = await answer.json();
+      if (got.saves.length) { folder = got; opened = []; shown = undefined; update(); $('problem').textContent = unreadable(got.failed) }
+      else $('problem').textContent = unreadable(got.failed) || `No GTA 6 save found in ${got.path}.`;
+    }
+  } catch { $('problem').textContent = closed }
+  for (const e of document.querySelectorAll('.choose')) e.disabled = false;
+  busy = false;
+}
+
+// Reads the remembered folder: when the app starts, and again on coming back to it, for saves made in between.
+async function reload(first) {
+  if (busy || $('wrapped').open || !first && !folder.path) return;
+  busy = true;
+  try {
+    const got = await (await fetch('/folder')).json();
+    if (first && got.missing) $('problem').textContent = `Your last folder is no longer there: ${got.path}. Choose the new one.`;
+    else if (first) $('problem').textContent = unreadable(got.failed);
+    if (first || got.saves.length && JSON.stringify(got.saves) !== JSON.stringify(folder.saves)) { folder = got; update() }
+  } catch { if (first) { $('problem').textContent = closed; update() } }
+  busy = false;
+}
+for (const e of document.querySelectorAll('.choose')) e.onclick = chooseFolder;
+onfocus = () => reload(false);
+
 async function read(files) {
   $('problem').textContent = '';
   const failed = [], got = [];
@@ -277,16 +329,13 @@ async function read(files) {
       else { const why = (await answer.text()).trim(); if (why !== 'not a story save') failed.push(`${file.name}: ${why}`) }
     } catch { failed.push(`${file.name}: could not be read. If this app was closed, open it again`) }
   }
-  for (const s of got) if (!saves.has(key(s))) saves.set(key(s), s);
-  if (got.length) {
-    shown = saves.get(key(got.reduce((a, b) => b.saved > a.saved ? b : a)));
-    draw();
-  }
-  if (failed.length) $('problem').textContent = `Could not read ${failed.length} save file(s). ${failed.join('; ')}.`;
+  for (const s of got) if (!opened.some(o => key(o) === key(s))) opened.push(s);
+  if (got.length) { shown = newest(got); update() }
+  if (failed.length) $('problem').textContent = unreadable(failed);
   else if (!got.length) $('problem').textContent = 'No GTA 6 save found there.';
 }
 
-for (const id of ['file', 'folder', 'file2', 'folder2']) $(id).onchange = async e => { await read([...e.target.files]); e.target.value = '' };
+for (const id of ['file', 'folder', 'file2']) $(id).onchange = async e => { await read([...e.target.files]); e.target.value = '' };
 
 async function walk(entry, out) {
   if (entry.isFile) return out.push(await new Promise((ok, no) => entry.file(ok, no)));
@@ -302,6 +351,7 @@ ondrop = async e => {
   try { for (const x of entries) await walk(x, files); await read(files) }
   catch { $('problem').textContent = 'Could not read what you dropped.' }
 };
+reload(true);
 new EventSource('/open');   // tells the app that this window is still open
 </script>
 <script src="wrapped.js"></script>

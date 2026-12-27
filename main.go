@@ -19,9 +19,11 @@ import (
 //go:embed web
 var web embed.FS
 
+const maxSave = 64 << 20
+
 // readHandler answers a posted save file with its playtime. Nothing is stored.
 func readHandler(w http.ResponseWriter, r *http.Request) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<20))
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSave))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -49,6 +51,10 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(pages))
 	mux.HandleFunc("POST /read", readHandler)
+	settings, _ := os.UserConfigDir()
+	saves := &folder{memory: filepath.Join(settings, "GTA 6 Playtime", "folder.txt"), choose: chooseFolder, cache: map[string]cachedSave{}}
+	mux.HandleFunc("GET /folder", saves.get)
+	mux.HandleFunc("POST /folder", saves.post)
 	// The window holds this request open for as long as it exists.
 	mux.HandleFunc("GET /open", func(w http.ResponseWriter, r *http.Request) {
 		windows.Add(1)
@@ -68,7 +74,15 @@ func main() {
 		}
 	}()
 	openWindow("http://" + addr)
-	http.Serve(listener, mux)
+	// Other websites must not reach the app: neither by posting to it nor through a domain that points to this PC.
+	guarded := http.NewCrossOriginProtection().Handler(mux)
+	http.Serve(listener, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != addr {
+			http.Error(w, "wrong address", http.StatusForbidden)
+			return
+		}
+		guarded.ServeHTTP(w, r)
+	}))
 }
 
 // openWindow uses Edge or Chrome without browser controls, or else the default browser.
