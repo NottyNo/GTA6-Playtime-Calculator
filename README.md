@@ -1,21 +1,44 @@
 # GTA 6 Playtime Calculator
 
-See how long you have played each of your GTA 6 saves, split by Jason and Lucia,
-plus your favorite car and weapon, how far you are in each part of 100%, what you sold to fences, what changed since an earlier save, and more.
+See how long you have played each of your GTA 6 saves, split by Jason and Lucia, with lots of stats about how you played.
 
 ![The app with example saves](screenshot.png)
 
+## What it shows
+
+For each save you see the total playtime, the time as Jason and as Lucia, 100% completion and story completion. The tabs below have the details:
+
+| Tab | What is in it |
+|---|---|
+| Jason and Lucia | Their time together, and a head-to-head in fighting, crime, lifestyle, money and travel |
+| Favorites | Your most used cars, weapon, boat, aircraft, food, drink and places |
+| Road to 100% | How far you are in each part of 100% completion |
+| Progress | What changed since an earlier save of the same playthrough |
+| Trouble | Wanted levels, escapes from the cops, deaths and arrests |
+| Combat | Who you killed and how, and shots fired |
+| Getting around | Time and distance in vehicles and on foot, and stolen vehicles |
+| Garage | Garages, registered vehicles, resprays and refuels |
+| Money | What you earned, spent, lost and robbed |
+| Fences | What you sold to fences, and how much each of them paid you |
+| Lifestyle | Gym, masks, Zombix and animals |
+
+**Wrapped** turns a save into an animated story, with a picture to share at the end.
+
 ## Use it
 
-1. Download `GTA6Playtime.exe` from the [latest release](https://github.com/NottyNo/GTA6-Playtime-Calculator/releases/latest) and start it. It opens in an Edge or Chrome window.
-2. Choose the folder with your saves. The app remembers it and opens it by itself next time. You can also open or drop single files.
-3. Click **Wrapped** for an animated story about the save, with a picture to share at the end.
+You need 64-bit Windows with Edge or Chrome.
 
-Emulator saves are files named `0` inside folders that start with `SARC`. Decrypted PS5 saves should work too.
+1. Download `GTA6Playtime.exe` from the [latest release](https://github.com/NottyNo/GTA6-Playtime-Calculator/releases/latest) and start it. There is nothing to install.
+2. Choose the folder with your saves. The app remembers it and opens it by itself next time. You can also open or drop single files.
+3. Pick a save from the list, switch between the tabs, or click **Wrapped**.
+
+Emulator saves are files named `0` inside folders that start with `SARC`. Decrypted PS5 saves should work too, but this is untested.
 
 The app only reads your saves, and they never leave your PC. It stores one thing, the path of your folder, in
-`%APPDATA%\GTA 6 Playtime\folder.txt`. The program isn't signed, so Windows may show a
-"Windows protected your PC" warning.
+`%APPDATA%\GTA 6 Playtime\folder.txt`.
+
+The program isn't signed, so Windows may show a "Windows protected your PC" warning. To start it anyway, click
+**More info**, then **Run anyway**.
 
 ## Build it
 
@@ -57,3 +80,5 @@ The list is a changed copy. This app is not Save Garage and is not made, checked
 ## License
 
 [GPL-3.0](LICENSE). This is a fan project, not affiliated with Rockstar Games or Take-Two Interactive.
+
+portwatch-verify-lyieareroski
