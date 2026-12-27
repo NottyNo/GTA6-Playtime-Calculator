@@ -9,6 +9,7 @@ plus a few facts such as the time spent driving, wanted or holding hands, and wh
 
 1. Start `GTA6Playtime.exe` ([build it](#build-it) first). It opens in an Edge or Chrome window.
 2. Open a save file or a save folder, or drop it anywhere in the window.
+3. Click **Wrapped** for a full-screen story about the save, with a picture to share at the end.
 
 Emulator saves are files named `0` inside folders that start with `SARC`. Decrypted PS5 saves should work too.
 
