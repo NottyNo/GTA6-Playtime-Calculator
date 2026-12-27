@@ -49,6 +49,7 @@ header h1 { font-size: 17px; white-space: nowrap }
 .ring { position: relative; width: 250px; margin: 12px auto 16px }
 .ring svg { display: block }
 .ring div { position: absolute; inset: 0; display: grid; place-content: center }
+#total, .people b, .progress b { font-variant-numeric: tabular-nums }
 #total { font-size: 31px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em }
 #shown { --ground: 194px }
 .people { height: 84px; display: flex; justify-content: center; gap: 60px; align-items: center }
@@ -411,26 +412,46 @@ function drawFacts() {
 }
 function pickTab(title) { tab = title; drawFacts(); const e = $('tabs').querySelector('[aria-selected=true]'); e.focus(); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
 
+// Draws the circle and the numbers around it, up to a part from 0 to 1 of the way.
+function drawCircle(part) {
+  $('total').textContent = time(shown.total * part);
+  const share = shown.total ? 100 * shown.jason / shown.total : 0, gap = share > 1 && share < 99 ? .5 : 0;
+  for (const [who, from, to] of [['jason', 0, share], ['lucia', share, 100]]) {
+    $(who).textContent = time(shown[who] * part);
+    $(who + 'Share').textContent = `${Math.round(shown.total ? (to - from) * part : 0)}%`;
+    $(who + 'Arc').setAttribute('stroke-dasharray', `${shown.total ? Math.max(0, Math.min(to, 100 * part) - from - gap) : 0} 100`);
+    $(who + 'Arc').setAttribute('stroke-dashoffset', -from - gap / 2);
+  }
+  for (const what of ['completion', 'story']) {
+    const done = shown.facts[what];
+    $(what).hidden = done === undefined;
+    $(what).querySelector('b').textContent = `${percentDone(done * part)}%`;
+    $(what).querySelector('.track i').style.width = `${done * part}%`;
+  }
+}
+
+let drawn, circling;   // key of the save in the circle, and the running animation
+function animateCircle() {
+  cancelAnimationFrame(circling);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return drawCircle(1);
+  let start;
+  $('shown').ariaBusy = 'true';   // screen readers wait for the final numbers
+  drawCircle(0);
+  const tick = now => {
+    const x = Math.min(1, (now - (start ??= now)) / 1400);
+    drawCircle(x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);   // starts and ends gently
+    if (x < 1) circling = requestAnimationFrame(tick); else $('shown').ariaBusy = 'false';
+  };
+  circling = requestAnimationFrame(tick);
+}
+
 function draw() {
   $('empty').hidden = true;
   $('detail').hidden = false;
   for (const e of document.querySelectorAll('[data-add]')) e.hidden = false;
   $('title').textContent = shown.title;
   $('when').textContent = describe(shown);
-  $('total').textContent = time(shown.total);
-  const share = shown.total ? 100 * shown.jason / shown.total : 0, gap = share > 1 && share < 99 ? .5 : 0;
-  for (const [who, from, to] of [['jason', 0, share], ['lucia', share, 100]]) {
-    $(who).textContent = time(shown[who]);
-    $(who + 'Share').textContent = `${Math.round(shown.total ? to - from : 0)}%`;
-    $(who + 'Arc').setAttribute('stroke-dasharray', `${shown.total ? Math.max(0, to - from - gap) : 0} 100`);
-    $(who + 'Arc').setAttribute('stroke-dashoffset', -from - gap / 2);
-  }
-  for (const what of ['completion', 'story']) {
-    const done = shown.facts[what];
-    $(what).hidden = done === undefined;
-    $(what).querySelector('b').textContent = `${percentDone(done)}%`;
-    $(what).querySelector('.track i').style.width = `${done}%`;
-  }
+  if (key(shown) !== drawn) { drawn = key(shown); animateCircle() }
   drawFacts();
   $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map(s => {
     const li = document.createElement('li'), row = document.createElement('button');
