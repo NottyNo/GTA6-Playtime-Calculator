@@ -1,7 +1,7 @@
 # GTA 6 Playtime Calculator
 
 See how long you have played each of your GTA 6 saves, split by Jason and Lucia,
-plus a few facts such as the time spent driving, wanted or holding hands, and what you stole and spent.
+plus your favorite car and weapon, how far you are in each part of 100%, what changed since an earlier save, and more.
 
 ![The app with example saves](screenshot.png)
 
@@ -43,12 +43,16 @@ go-winres simply --icon web/icon.png --manifest gui --arch amd64
 | `folder.go` | Remembers the save folder and reads the saves in it |
 | `dialog_windows.go` | Shows the Windows folder dialog |
 | `main.go` | Serves the window on a local port and quits when it closes |
-| `web/` | The window |
+| `web/` | The window. `names.js` holds the names of vehicles, weapons and places |
 
 The save format, its key and the stat ids come from the work of
 [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt),
 [gta6-save-cli](https://github.com/appdoze/gta6-save-cli) and
 [gta-vi-save-tools](https://github.com/Twiggy4K/gta-vi-save-tools).
+
+The names in `web/names.js` come from Save Garage and stay under its terms, see [names-NOTICE.txt](web/names-NOTICE.txt).
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+The list is a changed copy. This app is not Save Garage and is not made, checked or supported by NotHGM.
 
 ## License
 

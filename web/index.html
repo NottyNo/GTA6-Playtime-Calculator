@@ -70,17 +70,28 @@ header h1 { font-size: 17px; white-space: nowrap }
 .save small { grid-column: 1 / -1; font-size: 13px; color: var(--soft) }
 
 #facts { grid-column: 1 / -1; background: var(--raised); border-radius: 10px; margin-bottom: 16px }
-#tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto }
-.tab { all: unset; padding: 13px 14px 11px; border-bottom: 2px solid transparent; color: var(--soft); font-weight: 600; white-space: nowrap; cursor: pointer }
+#tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto }
+.tab { all: unset; padding: 13px 11px 11px; border-bottom: 2px solid transparent; color: var(--soft); font-weight: 600; white-space: nowrap; cursor: pointer }
 .tab:hover { color: var(--text) }
 .tab[aria-selected=true] { color: var(--text); border-color: var(--accent) }
 .tab:focus-visible, #rows:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px }
-#rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px; padding: 12px 26px 16px; min-height: 196px; align-content: start }
+#rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px; padding: 12px 26px 16px; min-height: 240px; align-content: start }
 #rows p { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0 }
 #rows b { font-size: 19px; font-weight: 600; white-space: nowrap }
 #rows span { color: var(--soft) }
+#rows.wide p { grid-template-columns: 200px minmax(0, 1fr) }
+#rows.wide b { font-size: 16px; white-space: normal }
+#rows.bars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 36px }
+#rows.bars p { grid-template-columns: 52px minmax(0, 1fr); gap: 6px 10px; align-content: start }
+#rows.bars b { font-size: 17px }
+#rows .track { grid-column: 1 / -1; margin: 0 }
+#compare { padding: 16px 26px 0; color: var(--soft) }
+#old { font: inherit; color: var(--text); background: var(--back); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-left: 6px; max-width: 100% }
+#old:focus-visible { outline: 2px solid var(--accent) }
 #source { display: inline-block; font-size: 13px; color: var(--soft) }
 main:has(#empty:not([hidden])) + #source { margin-top: 16px }
+#credit { margin-top: 6px; font-size: 12px; color: var(--soft) }
+#credit a { color: inherit }
 #source:hover { color: var(--text) }
 
 #wrapped { width: 100vw; height: 100vh; max-width: none; max-height: none; border: 0; padding: 0; overflow: hidden; background: #120b1f; color: var(--text); text-align: center }
@@ -122,7 +133,8 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
   body { padding: 0 16px 20px }
   #detail { grid-template-columns: minmax(0, 1fr) }
   #list { height: auto }
-  #rows { grid-template-columns: minmax(0, 1fr) }
+  #rows, #rows.bars { grid-template-columns: minmax(0, 1fr) }
+  #rows.wide p { grid-template-columns: 150px minmax(0, 1fr) }
   .palm { opacity: .6 }
   #where { visibility: hidden }
 }
@@ -173,12 +185,17 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
     <ul id="list" aria-label="Your saves"></ul>
     <section id="facts">
       <div id="tabs" role="tablist" aria-label="Fun facts"></div>
+      <div id="compare">
+        <label id="since">Since <select id="old"></select></label>
+        <p id="nothing">Nothing to compare with yet. Choose a folder that also holds an earlier save of this playthrough.</p>
+      </div>
       <div id="rows" role="tabpanel" tabindex="0"></div>
     </section>
   </section>
 </main>
 <input type="file" id="folder" webkitdirectory hidden>
 <a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
+<p id="credit">Names of vehicles, weapons and places: Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener">https://github.com/NotHGM/save-garage</a>), changed, <a href="names-NOTICE.txt" target="_blank">terms</a>. This app is not Save Garage.</p>
 <dialog id="wrapped" aria-label="GTA 6 Wrapped">
   <canvas id="scene" aria-hidden="true"></canvas>
   <div id="steps" aria-hidden="true"></div>
@@ -193,6 +210,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
     <button class="button main" id="savePicture">Save picture</button>
   </div>
 </dialog>
+<script src="names.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
@@ -207,6 +225,30 @@ const percentDone = n => n >= 100 ? 100 : Math.min(99, Math.round(n));   // 100 
 const count = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const list = parts => parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
 
+// Saves that can be an earlier point of the same playthrough, the latest first.
+const earlier = s => [...saves.values()].filter(o => o.saved < s.saved && o.total < s.total && o.jason <= s.jason && o.lucia <= s.lucia).sort((a, b) => b.saved - a.saved);
+let compared;   // key of the save picked for the comparison
+
+// Without a pick, the comparison skips saves from the last ten minutes, such as the autosave made just before.
+function base(s) {
+  const all = earlier(s);
+  return all.find(o => key(o) === compared) ?? all.find(o => s.total - o.total >= 600000) ?? all[0];
+}
+function progress(s) {
+  const old = base(s); if (!old) return [];
+  const gain = name => s.facts[name] === undefined || old.facts[name] === undefined ? 0 : s.facts[name] - old.facts[name];
+  const points = name => gain(name) >= .1 && `+${gain(name).toFixed(1)}%`, more = name => gain(name) > 0 && '+' + Math.round(gain(name)).toLocaleString('en-US');
+  return [
+    ['+' + short(s.total - old.total), 'playtime'],
+    s.jason - old.jason >= 60000 && ['+' + short(s.jason - old.jason), 'as Jason'], s.lucia - old.lucia >= 60000 && ['+' + short(s.lucia - old.lucia), 'as Lucia'],
+    [points('completion'), '100% completion'], [points('story'), 'story completion'],
+    gain('earned') > 0 && [`+$${more('earned').slice(1)}`, 'earned'],
+    gain('vehicleMeters') >= 1000 && [`+${Math.round(gain('vehicleMeters') / 1000).toLocaleString('en-US')} km`, 'in vehicles'],
+    ...[['kills', 'kill', 'kills'], ['wantedTimes', 'time wanted', 'times wanted'], ['cars', 'car stolen', 'cars stolen'], ['challenges', 'challenge done', 'challenges done'], ['deaths', 'death', 'deaths']]
+      .map(([name, one, many]) => [more(name), gain(name) === 1 ? one : many]),
+  ].filter(x => x && x[0]);
+}
+
 // Groups of facts about a save as [big, rest]; one is left out when the save has nothing for it.
 function facts(s) {
   const f = s.facts, percent = (part, all = s.total) => `${Math.round(100 * part / all)}%`, dollars = n => '$' + Math.round(n).toLocaleString('en-US');
@@ -217,6 +259,10 @@ function facts(s) {
   // The first kind is the big number and the others follow, as in "95" "cars stolen, plus 11 motorcycles".
   const kinds = (all, done) => all.length && [all[0][0].toLocaleString('en-US'), count(...all[0]).replace(/^\S+ /, '') + ` ${done}` +
     (all.length > 1 ? ', plus ' + list(all.slice(1).map(x => count(...x))) : '')];
+  const escapes = [[f.escapesLand, 'in a land vehicle'], [f.escapesFoot, 'on foot'], [f.escapesBoat, 'by boat'], [f.escapesAir, 'by aircraft']].filter(x => x[0]);
+  const lost = (f.lostArrest ?? 0) + (f.lostDeath ?? 0), carOf = who => f['topCar' + who] !== f.topCar && names[f['topCar' + who]];
+  const top = (id, what) => names[id] && [names[id], what];
+  const done = (share, what) => share !== undefined && [`${percentDone(share)}%`, what, share];   // the third item draws a bar
   const meters = (f.walkMeters ?? 0) + (f.runMeters ?? 0), km = m => `${Math.round(m / 1000).toLocaleString('en-US')} km`;
   const number = (n, one, many) => n && [n.toLocaleString('en-US'), n === 1 ? one : many];
   return [
@@ -226,6 +272,22 @@ function facts(s) {
       f.hands >= 60000 && [short(f.hands), 'holding hands'],
       number(f.jointRobberies, 'robbery together', 'robberies together'),
     ]],
+    ['Favorites', [
+      top(f.topCar, 'your car' + (f.topCarTime >= 60000 ? `, driven for ${short(f.topCarTime)} over ${km(f.topCarMeters)}, up to ${Math.round(f.topCarSpeed)} km/h` : '')),
+      carOf('Jason') && [carOf('Jason'), "Jason's car"], carOf('Lucia') && [carOf('Lucia'), "Lucia's car"],
+      top(f.topWeapon, 'your weapon'), top(f.topBoat, 'your boat'), top(f.topAircraft, 'your aircraft'), top(f.topBar, 'your bar'),
+      top(f.topDrink, 'your drink'), top(f.topFood, 'your food'), top(f.topModShop, 'your mod shop'), top(f.topClothes, 'your clothing store'),
+    ], 'wide'],
+    ['Road to 100%', [
+      ...[
+        done(f.doneBank, 'Bank jobs'), done(f.doneSmash, "Smash 'n' grabs"), done(f.doneStickUps, 'Stick ups'), done(f.doneLoans, 'Payday loan jobs'), done(f.doneVaults, 'Vaults'),
+        done(f.doneGangs, 'Gang operations'), done(f.doneVehicles, 'Vehicles found'), done(f.doneWeapons, 'Weapons found'), done(f.doneChallenges, `Challenges${f.challenges ? `, ${f.challenges} done` : ''}`),
+        done(f.doneStunts, `Stunts${f.stuntJumps ? `, ${count(f.stuntJumps, 'jump')} done` : ''}`), done(f.doneRaces, 'Races won'), done(f.doneHoops, 'Basketball hoops'), done(f.doneMeditation, 'Meditation spots'),
+        done(f.doneMagazines, 'Magazines and books'), done(f.doneArcade, 'Video games'), done(f.doneUnderwater, 'Underwater finds'),
+      ].filter(Boolean).sort((a, b) => b[2] - a[2]),
+      number(f.optionalTasks, 'optional task done', 'optional tasks done'),
+    ], 'bars'],
+    ['Progress', progress(s), 'compare'],
     ['Trouble', [
       f.wantedTime && [percent(f.wantedTime), `of the time wanted, ${short(f.wantedTime)}`],
       f.wantedTimes && [short(s.total / f.wantedTimes), `between wanted levels, wanted ${count(f.wantedTimes, 'time')}`],
@@ -233,8 +295,12 @@ function facts(s) {
       f.crimes && [f.crimes.toLocaleString('en-US'), `${f.crimes === 1 ? 'crime' : 'crimes'} reported${rate(f.crimes)}`],
       f.deaths && [short(s.total / f.deaths), `between deaths, died ${count(f.deaths, 'time')}`],
       number(f.arrests, 'arrest', 'arrests'),
+      escapes.length && [escapes[0][0].toLocaleString('en-US'), `${escapes[0][0] === 1 ? 'escape' : 'escapes'} from the cops ${escapes[0][1]}${escapes.length > 1 ? `, plus ${list(escapes.slice(1).map(x => x.join(' ')))}` : ''}`],
+    ]],
+    ['Combat', [
+      number(f.kills, 'kill', 'kills'), number(f.killsCops, 'cop killed', 'cops killed'), number(f.killsNoose, 'NOOSE agent killed', 'NOOSE agents killed'), number(f.killsCivil, 'civilian killed', 'civilians killed'),
+      number(f.stealth, 'stealth takedown', 'stealth takedowns'), number(f.killsDriveBy, 'drive-by kill', 'drive-by kills'), number(f.killsRunOver, 'hit and run kill', 'hit and run kills'),
       f.shots && [f.shots.toLocaleString('en-US'), `${f.shots === 1 ? 'shot' : 'shots'} fired${rate(f.shots)}`],
-      number(f.masks, 'time you put on a mask', 'times you put on a mask'),
     ]],
     ['Getting around', [
       f.vehicleTime && [percent(f.vehicleTime), `of the time in vehicles, ${short(f.vehicleTime)}`],
@@ -243,15 +309,26 @@ function facts(s) {
       meters >= 1000 && [km(meters), 'walked and run'],
       kinds(stolen, 'stolen'),
     ]],
+    ['Garage', [
+      number(f.garages, 'garage owned', 'garages owned'), number(f.registered, 'vehicle registered', 'vehicles registered'), number(f.resprays, 'respray', 'resprays'),
+      number(f.hotwired, 'vehicle hotwired', 'vehicles hotwired'), number(f.refuels, 'refuel', 'refuels'), number(f.impounded, 'vehicle impounded', 'vehicles impounded'),
+    ]],
     ['Money', [
       f.earned && perHour(f.earned) && [dollars(perHour(f.earned)), 'earned per hour'],
       f.earnedJason !== f.earnedLucia && f.earned && [richer, `earned more, ${percent(Math.max(f.earnedJason, f.earnedLucia), f.earned)} of the money`],
       f.mods && [dollars(f.mods), 'spent on vehicle mods'],
+      f.garageMoney && [dollars(f.garageMoney), 'spent on garages'],
+      f.clothes && [dollars(f.clothes), 'spent on clothes'],
       f.tattoos && [dollars(f.tattoos), 'spent on tattoos'],
       f.food && [dollars(f.food), 'spent on food'],
+      lost && [dollars(lost), 'lost by dying or getting arrested'],
       kinds(robbed, 'robbed'),
     ]],
-  ].map(([title, all]) => [title, all.filter(Boolean)]).filter(([, all]) => all.length);
+    ['Lifestyle', [
+      number(f.gym, 'gym exercise', 'gym exercises'), number(f.masks, 'time you put on a mask', 'times you put on a mask'), number(f.zombix, 'Zombix taken', 'Zombix taken'),
+      number(f.killsAnimals, 'animal killed', 'animals killed'), number(f.fish, 'fish caught', 'fish caught'),
+    ]],
+  ].map(([title, all, look = '']) => [title, all.filter(Boolean), look]).filter(([title, all]) => all.length || title === 'Progress' && s.total);
 }
 let shown;
 
@@ -268,9 +345,19 @@ function drawFacts() {
     return e;
   }));
   $('rows').setAttribute('aria-label', open[0]);
-  $('rows').replaceChildren(...open[1].map(([big, rest]) => { const e = document.createElement('p'); e.append(make('b', big), ' ', make('span', rest)); return e }));
+  $('rows').className = open[2];
+  $('rows').replaceChildren(...open[1].map(([big, rest, share]) => {
+    const e = document.createElement('p'); e.append(make('b', big), ' ', make('span', rest));
+    if (share !== undefined) { const track = make('span', ''), bar = document.createElement('i'); track.className = 'track'; bar.style.width = `${share}%`; track.append(bar); e.append(track) }
+    return e;
+  }));
+  $('compare').hidden = open[2] !== 'compare';
+  if (open[2] !== 'compare') return;
+  const all = earlier(shown), old = base(shown);
+  $('since').hidden = !old; $('nothing').hidden = !!old;
+  if (old) $('old').replaceChildren(...all.map(o => { const e = make('option', `${o.title}, ${time(o.total)}, ${describe(o)}`); e.value = key(o); e.selected = o === old; return e }));
 }
-function pickTab(title) { tab = title; drawFacts(); $('tabs').querySelector('[aria-selected=true]').focus() }
+function pickTab(title) { tab = title; drawFacts(); const e = $('tabs').querySelector('[aria-selected=true]'); e.focus(); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
 
 function draw() {
   $('empty').hidden = true;
@@ -349,6 +436,7 @@ async function reload(first) {
   busy = false;
 }
 for (const e of document.querySelectorAll('.choose')) e.onclick = chooseFolder;
+$('old').onchange = e => { compared = e.target.value; drawFacts(); $('old').focus() };
 $('tabs').onkeydown = e => {
   const all = [...$('tabs').children], at = all.findIndex(x => x.ariaSelected === 'true');
   const to = { ArrowRight: (at + 1) % all.length, ArrowLeft: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[e.key];

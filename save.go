@@ -77,6 +77,71 @@ var factStats = map[string]statID{
 	"registers":      {0x294bde17, 0, everyone},
 	"safes":          {0x555be214, 0, everyone},
 	"vaults":         {0xa3fcc411, 0, everyone},
+
+	"kills":        {0x9752184e, 0, everyone},
+	"killsCops":    {0x9752184e, 0xa49e591c, everyone},
+	"killsNoose":   {0x9752184e, 0x98787966, everyone},
+	"killsCivil":   {0x9752184e, 0x8059c6ef, everyone},
+	"killsDriveBy": {0x9752184e, 0x0c4f83fa, everyone},
+	"killsRunOver": {0x9752184e, 0x21fe96e9, everyone},
+	"killsAnimals": {0x9752184e, 0x3a0eb4fd, everyone},
+	"stealth":      {0x993c7b64, 0xe13e7922, everyone},
+
+	"escapesLand": {0xcc1794f6, 0x8b00064c, everyone},
+	"escapesFoot": {0xcc1794f6, 0xf5a638b9, everyone},
+	"escapesBoat": {0xcc1794f6, 0x001db47a, everyone},
+	"escapesAir":  {0xcc1794f6, 0x4538c3b2, everyone},
+
+	"garages":    {0xc11dbddf, 0, everyone},
+	"registered": {0x348d8fa4, 0xeef65fe1, everyone},
+	"refuels":    {0x348d8fa4, 0xf29e8ad2, everyone},
+	"resprays":   {0x5ebb4b3c, 0, everyone},
+	"impounded":  {0x58418031, 0, everyone},
+	"hotwired":   {0x2a038a8b, 0xdd245b9c, everyone},
+
+	"garageMoney": {0xf5f071e8, 0xe6657b17, everyone},
+	"clothes":     {0xf5f071e8, 0xd244e9cb, everyone},
+	"lostArrest":  {0x1ac5ed92, 0x91f9a755, everyone},
+	"lostDeath":   {0x1ac5ed92, 0x37a41bb6, everyone},
+
+	"gym":    {0x0a5c48b6, 0, everyone},
+	"zombix": {0x0213173c, 0x12e74b83, everyone},
+	"fish":   {0x85715126, 0x612920b7, everyone},
+
+	// Parts of 100% completion, in percent.
+	"doneBank":       {0xd3526971, 0xff8e60ab, everyone},
+	"doneSmash":      {0xd3526971, 0x03db1ca3, everyone},
+	"doneStickUps":   {0xd3526971, 0x9fd5c77f, everyone},
+	"doneLoans":      {0xd3526971, 0x394a10cc, everyone},
+	"doneVaults":     {0xd3526971, 0x7aee1fa5, everyone},
+	"doneGangs":      {0xd3526971, 0x336165a1, everyone},
+	"doneVehicles":   {0xd3526971, 0x7fdaf325, everyone},
+	"doneWeapons":    {0xd3526971, 0x7f85cc27, everyone},
+	"doneChallenges": {0xd3526971, 0xa1a4b648, everyone},
+	"doneStunts":     {0xd3526971, 0x0a1a8fe7, everyone},
+	"doneRaces":      {0xd3526971, 0xd70bb3fc, everyone},
+	"doneHoops":      {0xd3526971, 0x57682bab, everyone},
+	"doneMeditation": {0xd3526971, 0xe07dddc2, everyone},
+	"doneMagazines":  {0xd3526971, 0xa224761e, everyone},
+	"doneArcade":     {0xd3526971, 0xe92206e3, everyone},
+	"doneUnderwater": {0xd3526971, 0x3c1ff692, everyone},
+
+	"challenges":    {0xa1a4b648, 0, everyone},
+	"optionalTasks": {0x2494118a, 0, everyone},
+	"stuntJumps":    {0x44c9b543, 0x3cd8dd9f, everyone},
+
+	// Favorites are ids, which names.js turns into names.
+	"topCar":      {0x875b5e28, 0x8b00064c, everyone},
+	"topCarJason": {0x875b5e28, 0x8b00064c, jason},
+	"topCarLucia": {0x875b5e28, 0x8b00064c, lucia},
+	"topWeapon":   {0x875b5e28, 0xe68a4a98, everyone},
+	"topBoat":     {0x875b5e28, 0x001db47a, everyone},
+	"topAircraft": {0x875b5e28, 0x4538c3b2, everyone},
+	"topBar":      {0x875b5e28, 0x80409109, everyone},
+	"topDrink":    {0x875b5e28, 0x003bdf3c, everyone},
+	"topFood":     {0x875b5e28, 0xa34b1939, everyone},
+	"topModShop":  {0x875b5e28, 0x5c8bc9a8, everyone},
+	"topClothes":  {0x875b5e28, 0x3ce8b04e, everyone},
 }
 
 var (
@@ -119,6 +184,7 @@ type statsJSON struct {
 			Int32   statRows `json:"$0x085ee24c"`
 			Counts  statRows `json:"$0x40ee3695"`
 			Floats  statRows `json:"$0x0d49085d"`
+			Stunts  statRows `json:"$0xa17a2c2b"`
 			Names   intArray `json:"$0x50983a95"`
 			Details intArray `json:"$0x592f1d24"`
 			Who     intArray `json:"$0xe93457ea"`
@@ -173,7 +239,7 @@ func parseSave(raw []byte) (s Save, err error) {
 	}
 	st := stats.Root.Stats
 	values := map[statID]float64{}
-	for _, rows := range []statRows{st.Int64, st.Int32, st.Counts, st.Floats} {
+	for _, rows := range []statRows{st.Int64, st.Int32, st.Counts, st.Floats, st.Stunts} {
 		for i, name := range rows.Stat.Data {
 			id := statID{st.Names.Data[name], st.Details.Data[rows.Detail.Data[i]], st.Who.Data[rows.Who.Data[i]]}
 			values[id] = rows.Value.Data[i]
@@ -189,6 +255,11 @@ func parseSave(raw []byte) (s Save, err error) {
 		if v, ok := values[id]; ok {
 			facts[name] = v
 		}
+	}
+	if car := int64(facts["topCar"]); car != 0 {
+		facts["topCarTime"] = values[statID{0x89ed7597, car, everyone}]
+		facts["topCarMeters"] = values[statID{0xd27ac355, car, everyone}]
+		facts["topCarSpeed"] = values[statID{0xea5d9ff6, car, everyone}] // km/h
 	}
 
 	var title []uint16
