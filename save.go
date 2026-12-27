@@ -24,6 +24,7 @@ const (
 	jason    = 0x25350e5c
 	lucia    = 0xb3634b85
 	together = 0x99b6b6dc
+	pair     = 0xa305bf01 // things done by the two as a team
 )
 
 // statID names one stat: what is counted, in which detail (0 = all), and for whom.
@@ -37,46 +38,44 @@ var (
 
 // factStats are the stats behind the fun facts: times in milliseconds, distances in meters, money in dollars.
 var factStats = map[string]statID{
-	"completion":     {0xd3526971, 0, everyone},
-	"story":          {0xd3526971, 0xae6e9c22, everyone},
-	"together":       {0xfcf37417, 0, together},
-	"hands":          {0xfcf37417, 0x1c857fcb, everyone},
-	"jointRobberies": {0x3cc7fbb1, 0xdbe4bf79, 0xa305bf01},
-	"wantedTime":     {0x4771a1ee, 0xdf3407b5, everyone},
-	"wantedTimes":    {0xf0be0038, 0xd52465d7, everyone},
-	"longestWanted":  {0xa34c03a5, 0xdf3407b5, everyone},
-	"longestJason":   {0xa34c03a5, 0xdf3407b5, jason},
-	"longestLucia":   {0xa34c03a5, 0xdf3407b5, lucia},
-	"stars1":         {0x4771a1ee, 0xd52465d7, everyone}, // time at 1 or more stars
-	"stars2":         {0x4771a1ee, 0x0655c839, everyone}, // time at 2 or more stars
-	"stars3":         {0x4771a1ee, 0xb87eac8c, everyone}, // time at 3 or more stars
-	"stars4":         {0x4771a1ee, 0x7e12b7b1, everyone}, // time at 4 or more stars
-	"stars5":         {0x4771a1ee, 0x66a188cf, everyone}, // time at 5 or more stars
-	"stars6":         {0x4771a1ee, 0xe067fc5a, everyone}, // time at 6 or more stars
-	"crimes":         {0x87217f52, 0xc06bbbd7, everyone},
-	"deaths":         {0xc17af4b3, 0, everyone},
-	"arrests":        {0x91f9a755, 0, everyone},
-	"shots":          {0x0213173c, 0x125b4637, everyone},
-	"masks":          {0x17ae107f, 0x7505ef42, everyone},
-	"vehicleTime":    {0x0f678e23, 0x579ffac8, everyone},
-	"walkTime":       {0x0f678e23, 0x36efdb93, everyone},
-	"vehicleMeters":  {0xd27ac355, 0x579ffac8, everyone},
-	"walkMeters":     {0xd27ac355, 0x36efdb93, everyone},
-	"runMeters":      {0xd27ac355, 0x68ab84b5, everyone},
-	"cars":           {0x2ca26a52, 0x69697274, everyone},
-	"motorcycles":    {0x2ca26a52, 0xe77840dc, everyone},
-	"boats":          {0x2ca26a52, 0x6910f770, everyone},
-	"helicopters":    {0x2ca26a52, 0xd3f50e77, everyone},
-	"planes":         {0x2ca26a52, 0x198530f1, everyone},
-	"earned":         {0xd5188146, 0, everyone},
-	"earnedJason":    {0xd5188146, 0, jason},
-	"earnedLucia":    {0xd5188146, 0, lucia},
-	"mods":           {0xf5f071e8, 0x09235861, everyone},
-	"tattoos":        {0xf5f071e8, 0xcbaaacff, everyone},
-	"food":           {0xf5f071e8, 0xa34b1939, everyone},
-	"registers":      {0x294bde17, 0, everyone},
-	"safes":          {0x555be214, 0, everyone},
-	"vaults":         {0xa3fcc411, 0, everyone},
+	"completion":       {0xd3526971, 0, everyone},
+	"story":            {0xd3526971, 0xae6e9c22, everyone},
+	"together":         {0xfcf37417, 0, together},
+	"hands":            {0xfcf37417, 0x1c857fcb, everyone},
+	"jointRobberies":   {0x3cc7fbb1, 0xdbe4bf79, pair},
+	"jointGangs":       {0x5ed90554, 0x336165a1, pair},
+	"jointMeditations": {0x75e82aea, 0, pair},
+	"wantedTime":       {0x4771a1ee, 0xdf3407b5, everyone},
+	"wantedTimes":      {0xf0be0038, 0xd52465d7, everyone},
+	"longestWanted":    {0xa34c03a5, 0xdf3407b5, everyone},
+	"stars1":           {0x4771a1ee, 0xd52465d7, everyone}, // time at 1 or more stars
+	"stars2":           {0x4771a1ee, 0x0655c839, everyone}, // time at 2 or more stars
+	"stars3":           {0x4771a1ee, 0xb87eac8c, everyone}, // time at 3 or more stars
+	"stars4":           {0x4771a1ee, 0x7e12b7b1, everyone}, // time at 4 or more stars
+	"stars5":           {0x4771a1ee, 0x66a188cf, everyone}, // time at 5 or more stars
+	"stars6":           {0x4771a1ee, 0xe067fc5a, everyone}, // time at 6 or more stars
+	"crimes":           {0x87217f52, 0xc06bbbd7, everyone},
+	"deaths":           {0xc17af4b3, 0, everyone},
+	"arrests":          {0x91f9a755, 0, everyone},
+	"shots":            {0x0213173c, 0x125b4637, everyone},
+	"masks":            {0x17ae107f, 0x7505ef42, everyone},
+	"vehicleTime":      {0x0f678e23, 0x579ffac8, everyone},
+	"walkTime":         {0x0f678e23, 0x36efdb93, everyone},
+	"vehicleMeters":    {0xd27ac355, 0x579ffac8, everyone},
+	"walkMeters":       {0xd27ac355, 0x36efdb93, everyone},
+	"runMeters":        {0xd27ac355, 0x68ab84b5, everyone},
+	"cars":             {0x2ca26a52, 0x69697274, everyone},
+	"motorcycles":      {0x2ca26a52, 0xe77840dc, everyone},
+	"boats":            {0x2ca26a52, 0x6910f770, everyone},
+	"helicopters":      {0x2ca26a52, 0xd3f50e77, everyone},
+	"planes":           {0x2ca26a52, 0x198530f1, everyone},
+	"earned":           {0xd5188146, 0, everyone},
+	"mods":             {0xf5f071e8, 0x09235861, everyone},
+	"tattoos":          {0xf5f071e8, 0xcbaaacff, everyone},
+	"food":             {0xf5f071e8, 0xa34b1939, everyone},
+	"registers":        {0x294bde17, 0, everyone},
+	"safes":            {0x555be214, 0, everyone},
+	"vaults":           {0xa3fcc411, 0, everyone},
 
 	"kills":        {0x9752184e, 0, everyone},
 	"killsCops":    {0x9752184e, 0xa49e591c, everyone},
@@ -132,8 +131,6 @@ var factStats = map[string]statID{
 
 	// Favorites are ids, which names.js turns into names.
 	"topCar":      {0x875b5e28, 0x8b00064c, everyone},
-	"topCarJason": {0x875b5e28, 0x8b00064c, jason},
-	"topCarLucia": {0x875b5e28, 0x8b00064c, lucia},
 	"topWeapon":   {0x875b5e28, 0xe68a4a98, everyone},
 	"topBoat":     {0x875b5e28, 0x001db47a, everyone},
 	"topAircraft": {0x875b5e28, 0x4538c3b2, everyone},
@@ -151,6 +148,36 @@ var (
 	errNotStory    = errors.New("not a story save")
 )
 
+// bothStats are read once for each character, as the name with Jason or Lucia behind it.
+var bothStats = map[string]struct{ name, detail int64 }{
+	"combat":      {0x42cf676b, 0},
+	"accuracy":    {0xaca35019, 0},
+	"killsLaw":    {0x9752184e, 0x11ca4541},
+	"killsCivil":  {0x9752184e, 0x8059c6ef},
+	"stealth":     {0x993c7b64, 0xe13e7922},
+	"deaths":      {0xc17af4b3, 0},
+	"stolen":      {0x18a68431, 0xdd245b9c},
+	"robberies":   {0x3cc7fbb1, 0xdbe4bf79},
+	"clean":       {0x3cc7fbb1, 0x61cf93d6},
+	"crimes":      {0x87217f52, 0xc06bbbd7},
+	"longest":     {0xa34c03a5, 0xdf3407b5},
+	"earned":      {0xd5188146, 0},
+	"clothes":     {0xf5f071e8, 0xd244e9cb},
+	"tattoos":     {0xf5f071e8, 0xcbaaacff},
+	"weapons":     {0xf5f071e8, 0x803e392c},
+	"landMeters":  {0xd27ac355, 0x8b00064c},
+	"airMeters":   {0xd27ac355, 0x4538c3b2},
+	"boatMeters":  {0xd27ac355, 0x001db47a},
+	"gym":         {0x0a5c48b6, 0},
+	"strength":    {0x6a2101ee, 0xba36579a},
+	"drinks":      {0x358351b9, 0x003bdf3c},
+	"zombix":      {0x0213173c, 0x12e74b83},
+	"topCar":      {0x875b5e28, 0x8b00064c},
+	"topBoat":     {0x875b5e28, 0x001db47a},
+	"topAircraft": {0x875b5e28, 0x4538c3b2},
+	"topDrink":    {0x875b5e28, 0x003bdf3c},
+}
+
 // Save is one save slot; times are in milliseconds, Saved in Unix seconds.
 type Save struct {
 	Title string `json:"title"`
@@ -160,7 +187,7 @@ type Save struct {
 	Jason int64  `json:"jason"`
 	Lucia int64  `json:"lucia"`
 
-	Facts map[string]float64 `json:"facts"` // keyed as factStats, without the stats this save does not have
+	Facts map[string]float64 `json:"facts"` // keyed as factStats and bothStats, without the stats this save does not have
 }
 
 type intArray struct {
@@ -254,6 +281,13 @@ func parseSave(raw []byte) (s Save, err error) {
 	for name, id := range factStats {
 		if v, ok := values[id]; ok {
 			facts[name] = v
+		}
+	}
+	for name, id := range bothStats {
+		for who, owner := range map[string]int64{"Jason": jason, "Lucia": lucia} {
+			if v, ok := values[statID{id.name, id.detail, owner}]; ok {
+				facts[name+who] = v
+			}
 		}
 	}
 	if car := int64(facts["topCar"]); car != 0 {

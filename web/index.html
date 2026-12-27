@@ -84,6 +84,19 @@ header h1 { font-size: 17px; white-space: nowrap }
 #rows.bars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 36px }
 #rows.bars p { grid-template-columns: 52px minmax(0, 1fr); gap: 6px 10px; align-content: start }
 #rows.bars b { font-size: 17px }
+#rows.pair { min-height: 0; border-bottom: 1px solid var(--line) }
+#versus { columns: 2; column-gap: 44px; padding: 18px 26px 6px }
+#versus table { width: 100%; table-layout: fixed; border-collapse: collapse; break-inside: avoid; margin-bottom: 18px }
+#versus thead th { font-weight: 600; padding-bottom: 6px }
+#versus th { font-weight: 400 }
+#versus thead th:first-child { width: 29%; color: #6bbdee; text-align: left }
+#versus thead th:last-child { width: 29%; color: #f58db3; text-align: right }
+#versus td { color: var(--soft); padding: 6px 0; vertical-align: top; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+#versus td:last-child { text-align: right }
+#versus td.lead { color: var(--text); font-weight: 600 }
+#versus tbody th { padding: 6px 12px; font-size: 14px }
+.duel { display: flex; gap: 2px; height: 6px; margin-top: 5px }
+.duel i { flex: 1 1 0; border-radius: 3px }
 #rows .track { grid-column: 1 / -1; margin: 0 }
 #compare { padding: 16px 26px 0; color: var(--soft) }
 #old { font: inherit; color: var(--text); background: var(--back); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-left: 6px; max-width: 100% }
@@ -134,6 +147,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
   #detail { grid-template-columns: minmax(0, 1fr) }
   #list { height: auto }
   #rows, #rows.bars { grid-template-columns: minmax(0, 1fr) }
+  #versus { columns: 1 }
   #rows.wide p { grid-template-columns: 150px minmax(0, 1fr) }
   .palm { opacity: .6 }
   #where { visibility: hidden }
@@ -190,6 +204,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
         <p id="nothing">Nothing to compare with yet. Choose a folder that also holds an earlier save of this playthrough.</p>
       </div>
       <div id="rows" role="tabpanel" tabindex="0"></div>
+      <div id="versus"></div>
     </section>
   </section>
 </main>
@@ -225,6 +240,38 @@ const percentDone = n => n >= 100 ? 100 : Math.min(99, Math.round(n));   // 100 
 const count = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const list = parts => parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
 
+// The head-to-head of Jason and Lucia as [group, [what, Jason, Lucia, how to write it]].
+function versus(s) {
+  const plain = n => Math.round(n).toLocaleString('en-US'), money = n => '$' + plain(n), km = n => `${plain(n / 1000)} km`, share = n => `${Math.round(n)}%`, name = id => names[id] ?? '';
+  const row = (what, stat, write = plain) => [what, s.facts[stat + 'Jason'] ?? 0, s.facts[stat + 'Lucia'] ?? 0, write];
+  return [
+    ['Fighting', [row('Time in combat', 'combat', short), row('Accuracy', 'accuracy', share), row('Law enforcement killed', 'killsLaw'), row('Civilians killed', 'killsCivil'), row('Stealth takedowns', 'stealth'), row('Deaths', 'deaths')]],
+    ['Crime', [row('Vehicles stolen', 'stolen'), row('Robberies', 'robberies'), row('Clean robberies', 'clean'), row('Crimes reported', 'crimes'), row('Longest time wanted', 'longest', short)]],
+    ['Lifestyle', [row('Gym exercises', 'gym'), row('Strength level ups', 'strength'), row('Alcoholic drinks', 'drinks'), row('Zombix', 'zombix')]],
+    ['Money', [row('Earned', 'earned', money), row('Spent on clothes', 'clothes', money), row('Spent on tattoos', 'tattoos', money), row('Spent on weapons', 'weapons', money)]],
+    ['Travel', [row('By land vehicle', 'landMeters', km), row('By aircraft', 'airMeters', km), row('By boat', 'boatMeters', km)]],
+    ['Favorites', [row('Car', 'topCar', name), row('Boat', 'topBoat', name), row('Aircraft', 'topAircraft', name), row('Drink', 'topDrink', name)].filter(([, a, b]) => names[a] || names[b])],
+  ].map(([title, rows]) => [title, rows.filter(([, a, b]) => a || b)]).filter(([, rows]) => rows.length);
+}
+function drawVersus(s) {
+  $('versus').replaceChildren(...versus(s).map(([title, rows]) => {
+    const table = document.createElement('table'), head = table.createTHead().insertRow(), body = table.createTBody();
+    for (const words of ['Jason', title, 'Lucia']) { const e = make('th', words); e.scope = 'col'; head.append(e) }
+    for (const [what, a, b, write] of rows) {
+      const tr = body.insertRow(), middle = make('th', what), named = title === 'Favorites';
+      middle.scope = 'row';
+      if (!named) {   // each color takes its part of the bar
+        const bar = document.createElement('div'); bar.className = 'duel';
+        for (const [n, color] of [[a, '--jason'], [b, '--lucia']]) if (n) { const e = document.createElement('i'); e.style.flexGrow = n / (a + b); e.style.background = `var(${color})`; bar.append(e) }
+        middle.append(bar);
+      }
+      tr.append(make('td', write(a)), middle, make('td', write(b)));
+      if (!named && a !== b) (a > b ? tr.firstChild : tr.lastChild).className = 'lead';
+    }
+    return table;
+  }));
+}
+
 // Saves that can be an earlier point of the same playthrough, the latest first.
 const earlier = s => [...saves.values()].filter(o => o.saved < s.saved && o.total < s.total && o.jason <= s.jason && o.lucia <= s.lucia).sort((a, b) => b.saved - a.saved);
 let compared;   // key of the save picked for the comparison
@@ -241,6 +288,7 @@ function progress(s) {
   return [
     ['+' + short(s.total - old.total), 'playtime'],
     s.jason - old.jason >= 60000 && ['+' + short(s.jason - old.jason), 'as Jason'], s.lucia - old.lucia >= 60000 && ['+' + short(s.lucia - old.lucia), 'as Lucia'],
+    ...[['together', 'together'], ['hands', 'holding hands']].map(([name, what]) => gain(name) >= 1000 && ['+' + (gain(name) < 60000 ? `${Math.floor(gain(name) / 1000)} s` : short(gain(name))), what]),
     [points('completion'), '100% completion'], [points('story'), 'story completion'],
     gain('earned') > 0 && [`+$${more('earned').slice(1)}`, 'earned'],
     gain('vehicleMeters') >= 1000 && [`+${Math.round(gain('vehicleMeters') / 1000).toLocaleString('en-US')} km`, 'in vehicles'],
@@ -269,9 +317,11 @@ function facts(s) {
     ['Jason and Lucia', [
       Math.abs(lead) >= 60000 && [lead > 0 ? 'Jason' : 'Lucia', `is your favorite, ${short(Math.abs(lead))} ahead of ${lead > 0 ? 'Lucia' : 'Jason'}`],
       f.together && [percent(f.together), `of the time together, ${short(f.together)}`],
-      f.hands >= 60000 && [short(f.hands), 'holding hands'],
+      f.hands >= 60000 && [short(f.hands), 'holding hands' + (f.together ? `, ${percent(f.hands, f.together)} of their time together` : '')],
       number(f.jointRobberies, 'robbery together', 'robberies together'),
-    ]],
+      number(f.jointGangs, 'gang operation together', 'gang operations together'),
+      number(f.jointMeditations, 'meditation together', 'meditations together'),
+    ], 'pair'],
     ['Favorites', [
       top(f.topCar, 'your car' + (f.topCarTime >= 60000 ? `, driven for ${short(f.topCarTime)} over ${km(f.topCarMeters)}, up to ${Math.round(f.topCarSpeed)} km/h` : '')),
       carOf('Jason') && [carOf('Jason'), "Jason's car"], carOf('Lucia') && [carOf('Lucia'), "Lucia's car"],
@@ -328,7 +378,7 @@ function facts(s) {
       number(f.gym, 'gym exercise', 'gym exercises'), number(f.masks, 'time you put on a mask', 'times you put on a mask'), number(f.zombix, 'Zombix taken', 'Zombix taken'),
       number(f.killsAnimals, 'animal killed', 'animals killed'), number(f.fish, 'fish caught', 'fish caught'),
     ]],
-  ].map(([title, all, look = '']) => [title, all.filter(Boolean), look]).filter(([title, all]) => all.length || title === 'Progress' && s.total);
+  ].map(([title, all, look = '']) => [title, all.filter(Boolean), look]).filter(([title, all]) => all.length || title === 'Progress' && s.total || title === 'Jason and Lucia' && versus(s).length);
 }
 let shown;
 
@@ -351,6 +401,8 @@ function drawFacts() {
     if (share !== undefined) { const track = make('span', ''), bar = document.createElement('i'); track.className = 'track'; bar.style.width = `${share}%`; track.append(bar); e.append(track) }
     return e;
   }));
+  $('versus').hidden = open[2] !== 'pair';
+  if (open[2] === 'pair') drawVersus(shown);
   $('compare').hidden = open[2] !== 'compare';
   if (open[2] !== 'compare') return;
   const all = earlier(shown), old = base(shown);

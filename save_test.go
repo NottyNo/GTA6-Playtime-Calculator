@@ -10,14 +10,14 @@ import (
 	"testing"
 )
 
-// fakeSave builds an encrypted autosave with 5 s played: 2 s as Jason, 3 s as Lucia, 99 ms holding hands, 64.5% completion.
+// fakeSave builds an encrypted autosave with 5 s played: 2 s as Jason, 3 s as Lucia, 99 ms holding hands, 64.5% completion, $7 earned by Jason.
 func fakeSave() []byte {
 	put := binary.LittleEndian.PutUint32
 	js := `{"$0x7a47cb05":{"$0x0635cbd9":{"$0x97232209":{` +
 		`"$0x92f37a48":{"$data":[1,1,1,1]},"$0x4d20ff5b":{"$data":[0,0,0,1]},` +
 		`"$0x46be9d78":{"$data":[0,1,2,0]},"$0x450ce2f0":{"$data":[5000,2000,3000,99]}},` +
-		`"$0x0d49085d":{"$0x92f37a48":{"$data":[2]},"$0x4d20ff5b":{"$data":[0]},"$0x46be9d78":{"$data":[0]},"$0x450ce2f0":{"$data":[64.5]}},` +
-		`"$0x50983a95":{"$data":[7,4243813399,3545393521]},"$0x592f1d24":{"$data":[0,478511051]},` +
+		`"$0x0d49085d":{"$0x92f37a48":{"$data":[2,3]},"$0x4d20ff5b":{"$data":[0,0]},"$0x46be9d78":{"$data":[0,1]},"$0x450ce2f0":{"$data":[64.5,7]}},` +
+		`"$0x50983a95":{"$data":[7,4243813399,3545393521,3575152966]},"$0x592f1d24":{"$data":[0,478511051]},` +
 		`"$0xe93457ea":{"$data":[1532948478,624234076,3009629061]}}}}`
 	jsav := make([]byte, 36, 36+len(js))
 	copy(jsav, "JSAV")
@@ -53,7 +53,7 @@ func fakeSave() []byte {
 func TestParseSave(t *testing.T) {
 	raw := fakeSave()
 	got, err := parseSave(raw)
-	want := Save{Title: "Test", Auto: true, Saved: 1000, Total: 5000, Jason: 2000, Lucia: 3000, Facts: map[string]float64{"hands": 99, "completion": 64.5}}
+	want := Save{Title: "Test", Auto: true, Saved: 1000, Total: 5000, Jason: 2000, Lucia: 3000, Facts: map[string]float64{"hands": 99, "completion": 64.5, "earnedJason": 7}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
