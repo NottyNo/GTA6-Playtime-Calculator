@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>GTA 6 Playtime</title>
+<link rel="icon" href="icon.png">
+<style>
+:root {
+  color-scheme: dark;
+  --back: #1f1f1f; --side: #181818; --raised: #2d2d2d; --line: #333; --text: #f0f0f0; --soft: #a8a8a8; --accent: #5aa5ec;
+  --jason: #3b88d0; --lucia: #d9567a;
+  font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+body { height: 100vh; display: grid; grid-template-columns: 300px minmax(0, 1fr); background: var(--back); color: var(--text) }
+h1, h2 { font-weight: 600 }
+
+aside { display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line) }
+aside h1 { font-size: 15px; padding: 18px 20px 12px }
+#list { list-style: none; padding: 0 8px; flex: 1; overflow-y: auto }
+.save { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 9px 12px; border-radius: 6px; cursor: pointer }
+.save:hover { background: #242424 }
+.save[aria-pressed=true] { background: var(--raised) }
+.save b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.save span { font-variant-numeric: tabular-nums }
+.save small { grid-column: 1 / -1; font-size: 13px; color: var(--soft) }
+.add { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line) }
+
+#source { padding: 12px 20px; font-size: 13px; color: var(--soft); align-self: start }
+#source:hover { color: var(--text) }
+#source:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px }
+
+.button { position: relative; flex: 1; text-align: center; padding: 7px 14px; border-radius: 5px; background: var(--raised); border: 1px solid #3d3d3d; cursor: pointer }
+.button:hover { background: #363636 }
+.button.main { background: var(--accent); border-color: var(--accent); color: #08192a; font-weight: 600 }
+.button.main:hover { background: #74b4f0 }
+.button input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 0; cursor: pointer }
+.button:focus-within, .save:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.save:focus-visible { outline-offset: -2px }
+
+main { overflow-y: auto; padding: 44px 48px }
+#problem { background: #402328; color: #ffc4ce; border-radius: 6px; padding: 10px 14px; margin-bottom: 24px; overflow-wrap: anywhere }
+#problem:empty { display: none }
+#detail { max-width: 620px }
+#detail h2 { font-size: 24px; line-height: 1.25; overflow-wrap: anywhere }
+.soft { color: var(--soft) }
+#total { font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; margin: 36px 0 2px }
+.person { margin-top: 28px }
+.person p { display: flex; gap: 12px }
+.person b { font-weight: 600; margin-right: auto }
+.track { height: 8px; border-radius: 4px; background: var(--raised); margin-top: 9px }
+.track i { display: block; height: 100%; border-radius: 4px }
+#empty { max-width: 460px; margin: 17vh auto 0; text-align: center }
+#empty h2 { font-size: 22px; margin-bottom: 8px }
+#empty p + p { margin-top: 10px }
+#empty .row { display: flex; gap: 8px; width: 270px; margin: 22px auto }
+body.over::after { content: "Drop to open"; position: fixed; inset: 10px; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: 10px; background: #1f1f1fe6; font-size: 22px; font-weight: 600 }
+@media (max-width: 680px) {
+  body { height: auto; min-height: 100vh; grid-template-columns: minmax(0, 1fr); align-content: start }
+  aside { order: 2; border: 0; border-top: 1px solid var(--line) }
+  main { padding: 28px 22px }
+  #empty { margin-top: 5vh }
+}
+</style>
+<aside>
+  <h1>GTA 6 Playtime</h1>
+  <ul id="list"></ul>
+  <a id="source" href="https://github.com/NottyNo/GTA6-Playtime-Calculator" target="_blank" rel="noopener">Source code on GitHub</a>
+  <div class="add" id="add" hidden>
+    <label class="button">Open file<input type="file" id="file" multiple></label>
+    <label class="button">Open folder<input type="file" id="folder" webkitdirectory></label>
+  </div>
+</aside>
+<main>
+  <p id="problem" role="alert"></p>
+  <section id="empty">
+    <h2>Open a GTA 6 save</h2>
+    <p>Choose a save file or folder, or drop it anywhere in this window.</p>
+    <div class="row">
+      <label class="button main">Open file<input type="file" id="file2" multiple></label>
+      <label class="button">Open folder<input type="file" id="folder2" webkitdirectory></label>
+    </div>
+    <p class="soft">Emulator saves are files named 0 inside folders that start with SARC. Decrypted PS5 saves work too.</p>
+    <p class="soft">Your saves are only read, and they never leave this PC.</p>
+  </section>
+  <section id="detail" aria-live="polite" hidden>
+    <h2 id="title"></h2>
+    <p class="soft" id="when"></p>
+    <p id="total"></p>
+    <p class="soft">Total playtime</p>
+    <div class="person"><p><b>Jason</b><span id="jason"></span><span class="soft" id="jasonShare"></span></p><div class="track"><i id="jasonBar" style="background: var(--jason)"></i></div></div>
+    <div class="person"><p><b>Lucia</b><span id="lucia"></span><span class="soft" id="luciaShare"></span></p><div class="track"><i id="luciaBar" style="background: var(--lucia)"></i></div></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
+const time = ms => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` };
+const describe = s => (s.auto ? 'Autosave' : 'Manual save') + ', ' +
+  new Date(s.saved * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const key = s => [s.auto, s.saved, s.total].join();
+const saves = new Map();
+let shown;
+
+function draw() {
+  $('empty').hidden = true;
+  $('detail').hidden = $('add').hidden = false;
+  $('title').textContent = shown.title;
+  $('when').textContent = describe(shown);
+  $('total').textContent = time(shown.total);
+  for (const who of ['jason', 'lucia']) {
+    const share = shown.total ? 100 * shown[who] / shown.total : 0;
+    $(who).textContent = time(shown[who]);
+    $(who + 'Share').textContent = `${Math.round(share)}%`;
+    $(who + 'Bar').style.width = `${share}%`;
+  }
+  $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map(s => {
+    const li = document.createElement('li'), row = document.createElement('button');
+    row.className = 'save';
+    row.append(make('b', s.title), make('span', time(s.total)), make('small', describe(s)));
+    row.setAttribute('aria-pressed', s === shown);
+    row.onclick = () => { shown = s; draw(); $('list').querySelector('[aria-pressed=true]').focus() };
+    li.append(row); return li;
+  }));
+}
+
+async function read(files) {
+  $('problem').textContent = '';
+  const failed = [], got = [];
+  for (const file of files) {
+    try {
+      if (await file.slice(0, 4).text() !== 'ASAV') continue;   // folders hold other files too
+      const answer = await fetch('/read', { method: 'POST', body: file });
+      if (answer.ok) got.push(await answer.json());
+      else { const why = (await answer.text()).trim(); if (why !== 'not a story save') failed.push(`${file.name}: ${why}`) }
+    } catch { failed.push(`${file.name}: could not be read. If this app was closed, open it again`) }
+  }
+  for (const s of got) if (!saves.has(key(s))) saves.set(key(s), s);
+  if (got.length) {
+    shown = saves.get(key(got.reduce((a, b) => b.saved > a.saved ? b : a)));
+    draw();
+  }
+  if (failed.length) $('problem').textContent = `Could not read ${failed.length} save file(s). ${failed.join('; ')}.`;
+  else if (!got.length) $('problem').textContent = 'No GTA 6 save found there.';
+}
+
+for (const id of ['file', 'folder', 'file2', 'folder2']) $(id).onchange = async e => { await read([...e.target.files]); e.target.value = '' };
+
+async function walk(entry, out) {
+  if (entry.isFile) return out.push(await new Promise((ok, no) => entry.file(ok, no)));
+  const reader = entry.createReader();
+  for (let batch; (batch = await new Promise((ok, no) => reader.readEntries(ok, no))).length;)
+    for (const e of batch) await walk(e, out);
+}
+ondragover = e => { e.preventDefault(); document.body.classList.add('over') };
+ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove('over') };
+ondrop = async e => {
+  e.preventDefault(); document.body.classList.remove('over');
+  const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry()).filter(Boolean), files = [];
+  try { for (const x of entries) await walk(x, files); await read(files) }
+  catch { $('problem').textContent = 'Could not read what you dropped.' }
+};
+new EventSource('/open');   // tells the app that this window is still open
+</script>
+</html>
