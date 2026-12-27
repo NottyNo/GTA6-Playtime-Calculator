@@ -50,7 +50,7 @@ header h1 { font-size: 17px; white-space: nowrap }
 .ring svg { display: block }
 .ring div { position: absolute; inset: 0; display: grid; place-content: center }
 /* While a save loads in, --part goes from 0 to 1. Rows appear one after another, by their place --at from 0 to 1. */
-#rows p, #versus tr, #list li { opacity: clamp(0, calc(var(--part, 1) * 2.5 - var(--at, 0) * 1.5), 1) }
+#rows h3, #rows p, #versus tr, #list li { opacity: clamp(0, calc(var(--part, 1) * 2.5 - var(--at, 0) * 1.5), 1) }
 #title, #when { opacity: var(--part, 1) }
 #rows .track i, .duel { transform: scaleX(var(--part, 1)); transform-origin: left }
 #rows b, #total, .people b, .progress b { font-variant-numeric: tabular-nums }
@@ -80,13 +80,15 @@ header h1 { font-size: 17px; white-space: nowrap }
 .tab:hover { color: var(--text) }
 .tab[aria-selected=true] { color: var(--text); border-color: var(--accent) }
 .tab:focus-visible, #rows:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px }
-#rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px; padding: 12px 26px 16px; min-height: 240px; align-content: start }
+#rows { columns: 2; column-gap: 44px; padding: 18px 26px 4px; min-height: 240px }
+#rows section { break-inside: avoid; padding-bottom: 14px }
+#rows h3 { font-size: 15px; font-weight: 600; color: var(--accent); padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line) }
 #rows p { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0 }
 #rows b { font-size: 19px; font-weight: 600; white-space: nowrap }
 #rows span { color: var(--soft) }
 #rows.wide p { grid-template-columns: 200px minmax(0, 1fr) }
 #rows.wide b { font-size: 16px; white-space: normal }
-#rows.bars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 36px }
+#rows.bars { columns: 3; column-gap: 36px }
 #rows.bars p { grid-template-columns: 52px minmax(0, 1fr); gap: 6px 10px; align-content: start }
 #rows.bars b { font-size: 17px }
 #rows.pair { min-height: 0; border-bottom: 1px solid var(--line) }
@@ -151,7 +153,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
   body { padding: 0 16px 20px }
   #detail { grid-template-columns: minmax(0, 1fr) }
   #list { height: auto }
-  #rows, #rows.bars { grid-template-columns: minmax(0, 1fr) }
+  #rows, #rows.bars { columns: 1 }
   #versus { columns: 1 }
   #rows.wide p { grid-template-columns: 150px minmax(0, 1fr) }
   .palm { opacity: .6 }
@@ -299,112 +301,117 @@ function progress(s) {
   const gain = name => s.facts[name] === undefined || old.facts[name] === undefined ? 0 : s.facts[name] - old.facts[name];
   const points = name => gain(name) >= .1 && `+${gain(name).toFixed(1)}%`, more = name => gain(name) > 0 && '+' + Math.round(gain(name)).toLocaleString('en-US');
   return [
-    ['+' + short(s.total - old.total), 'playtime'],
-    s.jason - old.jason >= 60000 && ['+' + short(s.jason - old.jason), 'as Jason'], s.lucia - old.lucia >= 60000 && ['+' + short(s.lucia - old.lucia), 'as Lucia'],
-    ...[['together', 'together'], ['hands', 'holding hands']].map(([name, what]) => gain(name) >= 1000 && ['+' + (gain(name) < 60000 ? `${Math.floor(gain(name) / 1000)} s` : short(gain(name))), what]),
-    [points('completion'), '100% completion'], [points('story'), 'story completion'],
-    gain('earned') > 0 && [`+$${more('earned').slice(1)}`, 'earned'],
-    gain('fenced') > 0 && [`+$${more('fenced').slice(1)}`, 'from fences'],
-    gain('vehicleMeters') >= 1000 && [`+${Math.round(gain('vehicleMeters') / 1000).toLocaleString('en-US')} km`, 'in vehicles'],
-    ...[['kills', 'kill', 'kills'], ['wantedTimes', 'time wanted', 'times wanted'], ['cars', 'car stolen', 'cars stolen'], ['challenges', 'challenge done', 'challenges done'], ['deaths', 'death', 'deaths']]
-      .map(([name, one, many]) => [more(name), gain(name) === 1 ? one : many]),
-  ].filter(x => x && x[0]);
+    ['Time', [
+      ['+' + short(s.total - old.total), 'playtime'],
+      ...[[s.jason - old.jason, 'as Jason'], [s.lucia - old.lucia, 'as Lucia']].filter(x => x[0] >= 60000).sort((a, b) => b[0] - a[0]).map(([n, what]) => ['+' + short(n), what]),
+      ...[['together', 'together'], ['hands', 'holding hands']].map(([name, what]) => gain(name) >= 1000 && ['+' + (gain(name) < 60000 ? `${Math.floor(gain(name) / 1000)} s` : short(gain(name))), what]),
+    ]],
+    ['Completion', [[points('completion'), '100% completion'], [points('story'), 'story completion'], [more('challenges'), gain('challenges') === 1 ? 'challenge done' : 'challenges done']]],
+    ['Money', [['earned', 'earned'], ['fenced', 'from fences']].map(([name, what]) => gain(name) > 0 && [`+$${more(name).slice(1)}`, what])],
+    ['Action', [
+      ...[['kills', 'kill', 'kills'], ['wantedTimes', 'time wanted', 'times wanted'], ['cars', 'car stolen', 'cars stolen'], ['deaths', 'death', 'deaths']]
+        .sort((a, b) => gain(b[0]) - gain(a[0])).map(([name, one, many]) => [more(name), gain(name) === 1 ? one : many]),
+      gain('vehicleMeters') >= 1000 && [`+${Math.round(gain('vehicleMeters') / 1000).toLocaleString('en-US')} km`, 'in vehicles'],
+    ]],
+  ].map(([heading, rows]) => [heading, rows.filter(x => x && x[0])]);
 }
 
-// Groups of facts about a save as [big, rest]; one is left out when the save has nothing for it.
+// The tabs as [title, sections, look], a section as [heading, facts] and a fact as [big, rest]. What the save has nothing for is left out.
 function facts(s) {
   const f = s.facts, percent = (part, all = s.total) => `${Math.round(100 * part / all)}%`, dollars = n => '$' + Math.round(n).toLocaleString('en-US');
   const perHour = n => s.total >= 3.6e6 ? n / s.total * 3.6e6 : 0, rate = n => perHour(n) >= 1 ? `, about ${Math.round(perHour(n))} per hour` : '';
   const lead = s.jason - s.lucia, richer = f.earnedLucia > f.earnedJason ? 'Lucia' : 'Jason';
-  const stolen = [[f.cars, 'car'], [f.motorcycles, 'motorcycle'], [f.boats, 'boat'], [f.helicopters, 'helicopter'], [f.planes, 'plane']].filter(x => x[0]);
-  const robbed = [[f.registers, 'cash register'], [f.safes, 'safe'], [f.vaults, 'vault']].filter(x => x[0]);
-  // The first kind is the big number and the others follow, as in "95" "cars stolen, plus 11 motorcycles".
-  const kinds = (all, done) => all.length && [all[0][0].toLocaleString('en-US'), count(...all[0]).replace(/^\S+ /, '') + ` ${done}` +
-    (all.length > 1 ? ', plus ' + list(all.slice(1).map(x => count(...x))) : '')];
-  const escapes = [[f.escapesLand, 'in a land vehicle'], [f.escapesFoot, 'on foot'], [f.escapesBoat, 'by boat'], [f.escapesAir, 'by aircraft']].filter(x => x[0]);
-  const lost = (f.lostArrest ?? 0) + (f.lostDeath ?? 0), carOf = who => f['topCar' + who] !== f.topCar && names[f['topCar' + who]];
+  const carOf = who => f['topCar' + who] !== f.topCar && names[f['topCar' + who]];
   const top = (id, what) => names[id] && [names[id], what];
   const done = (share, what) => share !== undefined && [`${percentDone(share)}%`, what, share];   // the third item draws a bar
   const meters = (f.walkMeters ?? 0) + (f.runMeters ?? 0), km = m => `${Math.round(m / 1000).toLocaleString('en-US')} km`;
-  const goods = [
-    [f.fencedCash, 'for marked bills'], [f.fencedDrugs, 'for narcotics'], [f.fencedJewelry, 'for jewelry'],
-    [f.fencedVehicles, f.vehiclesFenced ? `for ${count(f.vehiclesFenced, 'vehicle')}${f.vehiclesFenced > 1 ? `, about ${dollars(f.fencedVehicles / f.vehiclesFenced)} each` : ''}` : 'for vehicles'],
-  ];
-  const paid = all => all.filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(([n, what]) => [dollars(n), what]);
-  const number = (n, one, many) => n && [n.toLocaleString('en-US'), n === 1 ? one : many];
+  const plain = n => n.toLocaleString('en-US'), number = (n, one, many) => n && [plain(n), n === 1 ? one : many];
+  // Rows of [amount, one, many], the highest amount first.
+  const ranked = (rows, write = plain) => rows.filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(([n, one, many = one]) => [write(n), n === 1 ? one : many]);
+  const bars = rows => rows.filter(Boolean).sort((a, b) => b[2] - a[2]);
   return [
     ['Jason and Lucia', [
-      Math.abs(lead) >= 60000 && [lead > 0 ? 'Jason' : 'Lucia', `is your favorite, ${short(Math.abs(lead))} ahead of ${lead > 0 ? 'Lucia' : 'Jason'}`],
-      f.together && [percent(f.together), `of the time together, ${short(f.together)}`],
-      f.hands >= 60000 && [short(f.hands), 'holding hands' + (f.together ? `, ${percent(f.hands, f.together)} of their time together` : '')],
-      number(f.jointRobberies, 'robbery together', 'robberies together'),
-      number(f.jointGangs, 'gang operation together', 'gang operations together'),
-      number(f.jointMeditations, 'meditation together', 'meditations together'),
+      ['Time', [
+        Math.abs(lead) >= 60000 && [lead > 0 ? 'Jason' : 'Lucia', `is your favorite, ${short(Math.abs(lead))} ahead of ${lead > 0 ? 'Lucia' : 'Jason'}`],
+        f.together && [percent(f.together), `of the time together, ${short(f.together)}`],
+        f.hands >= 60000 && [short(f.hands), 'holding hands' + (f.together ? `, ${percent(f.hands, f.together)} of their time together` : '')],
+      ]],
+      ['Done together', ranked([[f.jointRobberies, 'robbery', 'robberies'], [f.jointGangs, 'gang operation', 'gang operations'], [f.jointMeditations, 'meditation', 'meditations']])],
     ], 'pair'],
     ['Favorites', [
-      top(f.topCar, 'your car' + (f.topCarTime >= 60000 ? `, driven for ${short(f.topCarTime)} over ${km(f.topCarMeters)}, up to ${Math.round(f.topCarSpeed)} km/h` : '')),
-      carOf('Jason') && [carOf('Jason'), "Jason's car"], carOf('Lucia') && [carOf('Lucia'), "Lucia's car"],
-      top(f.topWeapon, 'your weapon'), top(f.topBoat, 'your boat'), top(f.topAircraft, 'your aircraft'), top(f.topBar, 'your bar'),
-      top(f.topDrink, 'your drink'), top(f.topFood, 'your food'), top(f.topModShop, 'your mod shop'), top(f.topClothes, 'your clothing store'),
+      ['Vehicles', [
+        top(f.topCar, 'your car' + (f.topCarTime >= 60000 ? `, driven for ${short(f.topCarTime)} over ${km(f.topCarMeters)}, up to ${Math.round(f.topCarSpeed)} km/h` : '')),
+        carOf('Jason') && [carOf('Jason'), "Jason's car"], carOf('Lucia') && [carOf('Lucia'), "Lucia's car"],
+        top(f.topBoat, 'your boat'), top(f.topAircraft, 'your aircraft'),
+      ]],
+      ['Weapon', [top(f.topWeapon, 'your weapon')]],
+      ['Food and drinks', [top(f.topFood, 'your food'), top(f.topDrink, 'your drink')]],
+      ['Places', [top(f.topBar, 'your bar'), top(f.topModShop, 'your mod shop'), top(f.topClothes, 'your clothing store')]],
     ], 'wide'],
     ['Road to 100%', [
-      ...[
-        done(f.doneBank, 'Bank jobs'), done(f.doneSmash, "Smash 'n' grabs"), done(f.doneStickUps, 'Stick ups'), done(f.doneLoans, 'Payday loan jobs'), done(f.doneVaults, 'Vaults'),
-        done(f.doneGangs, 'Gang operations'), done(f.doneVehicles, 'Vehicles found'), done(f.doneWeapons, 'Weapons found'), done(f.doneChallenges, `Challenges${f.challenges ? `, ${f.challenges} done` : ''}`),
-        done(f.doneStunts, `Stunts${f.stuntJumps ? `, ${count(f.stuntJumps, 'jump')} done` : ''}`), done(f.doneRaces, 'Races won'), done(f.doneHoops, 'Basketball hoops'), done(f.doneMeditation, 'Meditation spots'),
-        done(f.doneMagazines, 'Magazines and books'), done(f.doneArcade, 'Video games'), done(f.doneUnderwater, 'Underwater finds'),
-        done(f.doneCash, 'Marked bills fenced'), done(f.doneDrugs, 'Narcotics fenced'), done(f.doneJewelry, 'Jewelry fenced'), done(f.doneFencedCars, 'Vehicles fenced'),
-      ].filter(Boolean).sort((a, b) => b[2] - a[2]),
-      number(f.optionalTasks, 'optional task done', 'optional tasks done'),
+      ['Crime', bars([done(f.doneBank, 'Bank jobs'), done(f.doneSmash, "Smash 'n' grabs"), done(f.doneStickUps, 'Stick ups'), done(f.doneLoans, 'Payday loan jobs'), done(f.doneVaults, 'Vaults'), done(f.doneGangs, 'Gang operations')])],
+      ['Sold to fences', bars([done(f.doneCash, 'Marked bills'), done(f.doneDrugs, 'Narcotics'), done(f.doneJewelry, 'Jewelry'), done(f.doneFencedCars, 'Vehicles')])],
+      ['Things to find', bars([done(f.doneVehicles, 'Vehicles'), done(f.doneWeapons, 'Weapons'), done(f.doneMagazines, 'Magazines and books'), done(f.doneUnderwater, 'Underwater finds')])],
+      ['Activities', [
+        ...bars([
+          done(f.doneChallenges, `Challenges${f.challenges ? `, ${f.challenges} done` : ''}`), done(f.doneStunts, `Stunts${f.stuntJumps ? `, ${count(f.stuntJumps, 'jump')} done` : ''}`),
+          done(f.doneRaces, 'Races won'), done(f.doneHoops, 'Basketball hoops'), done(f.doneMeditation, 'Meditation spots'), done(f.doneArcade, 'Video games'),
+        ]),
+        number(f.optionalTasks, 'optional task done', 'optional tasks done'),
+      ]],
     ], 'bars'],
     ['Progress', progress(s), 'compare'],
     ['Trouble', [
-      f.wantedTime && [percent(f.wantedTime), `of the time wanted, ${short(f.wantedTime)}`],
-      f.wantedTimes && [short(s.total / f.wantedTimes), `between wanted levels, wanted ${count(f.wantedTimes, 'time')}`],
-      f.longestWanted >= 60000 && [short(f.longestWanted), 'longest time wanted' + (f.longestJason === f.longestLucia ? '' : `, as ${f.longestLucia > f.longestJason ? 'Lucia' : 'Jason'}`)],
-      f.crimes && [f.crimes.toLocaleString('en-US'), `${f.crimes === 1 ? 'crime' : 'crimes'} reported${rate(f.crimes)}`],
-      f.deaths && [short(s.total / f.deaths), `between deaths, died ${count(f.deaths, 'time')}`],
-      number(f.arrests, 'arrest', 'arrests'),
-      escapes.length && [escapes[0][0].toLocaleString('en-US'), `${escapes[0][0] === 1 ? 'escape' : 'escapes'} from the cops ${escapes[0][1]}${escapes.length > 1 ? `, plus ${list(escapes.slice(1).map(x => x.join(' ')))}` : ''}`],
+      ['Wanted', [
+        f.wantedTime && [percent(f.wantedTime), `of the time wanted, ${short(f.wantedTime)}`],
+        f.wantedTimes && [short(s.total / f.wantedTimes), `between wanted levels, wanted ${count(f.wantedTimes, 'time')}`],
+        f.longestWanted >= 60000 && [short(f.longestWanted), 'longest time wanted' + (f.longestJason === f.longestLucia ? '' : `, as ${f.longestLucia > f.longestJason ? 'Lucia' : 'Jason'}`)],
+        f.crimes && [plain(f.crimes), `${f.crimes === 1 ? 'crime' : 'crimes'} reported${rate(f.crimes)}`],
+      ]],
+      ['Escapes from the cops', ranked([[f.escapesLand, 'in a land vehicle'], [f.escapesFoot, 'on foot'], [f.escapesBoat, 'by boat'], [f.escapesAir, 'by aircraft']])],
+      ['Deaths and arrests', [f.deaths && [short(s.total / f.deaths), `between deaths, died ${count(f.deaths, 'time')}`], number(f.arrests, 'arrest', 'arrests')]],
     ]],
     ['Combat', [
-      number(f.kills, 'kill', 'kills'), number(f.killsCops, 'cop killed', 'cops killed'), number(f.killsNoose, 'NOOSE agent killed', 'NOOSE agents killed'), number(f.killsCivil, 'civilian killed', 'civilians killed'),
-      number(f.stealth, 'stealth takedown', 'stealth takedowns'), number(f.killsDriveBy, 'drive-by kill', 'drive-by kills'), number(f.killsRunOver, 'hit and run kill', 'hit and run kills'),
-      f.shots && [f.shots.toLocaleString('en-US'), `${f.shots === 1 ? 'shot' : 'shots'} fired${rate(f.shots)}`],
+      ['Who you killed', [number(f.kills, 'kill in total', 'kills in total'), ...ranked([[f.killsCops, 'cop', 'cops'], [f.killsNoose, 'NOOSE agent', 'NOOSE agents'], [f.killsCivil, 'civilian', 'civilians']])]],
+      ['How you did it', ranked([[f.stealth, 'stealth takedown', 'stealth takedowns'], [f.killsDriveBy, 'drive-by kill', 'drive-by kills'], [f.killsRunOver, 'hit and run kill', 'hit and run kills']])],
+      ['Shooting', [f.shots && [plain(f.shots), `${f.shots === 1 ? 'shot' : 'shots'} fired${rate(f.shots)}`]]],
     ]],
     ['Getting around', [
-      f.vehicleTime && [percent(f.vehicleTime), `of the time in vehicles, ${short(f.vehicleTime)}`],
-      f.vehicleMeters >= 1000 && [km(f.vehicleMeters), 'in vehicles'],
-      f.walkTime && [percent(f.walkTime), `of the time just walking, ${short(f.walkTime)}`],
-      meters >= 1000 && [km(meters), 'walked and run'],
-      kinds(stolen, 'stolen'),
+      ['In vehicles', [f.vehicleTime && [percent(f.vehicleTime), `of the time, ${short(f.vehicleTime)}`], f.vehicleMeters >= 1000 && [km(f.vehicleMeters), 'traveled']]],
+      ['On foot', [f.walkTime && [percent(f.walkTime), `of the time just walking, ${short(f.walkTime)}`], meters >= 1000 && [km(meters), 'walked and run']]],
+      ['Stolen', ranked([[f.cars, 'car', 'cars'], [f.motorcycles, 'motorcycle', 'motorcycles'], [f.boats, 'boat', 'boats'], [f.helicopters, 'helicopter', 'helicopters'], [f.planes, 'plane', 'planes']])],
     ]],
     ['Garage', [
-      number(f.garages, 'garage owned', 'garages owned'), number(f.registered, 'vehicle registered', 'vehicles registered'), number(f.resprays, 'respray', 'resprays'),
-      number(f.hotwired, 'vehicle hotwired', 'vehicles hotwired'), number(f.refuels, 'refuel', 'refuels'), number(f.impounded, 'vehicle impounded', 'vehicles impounded'),
+      ['Owned', ranked([[f.garages, 'garage', 'garages'], [f.registered, 'registered vehicle', 'registered vehicles']])],
+      ['Service', ranked([[f.resprays, 'respray', 'resprays'], [f.refuels, 'refuel', 'refuels']])],
+      ['On the street', ranked([[f.hotwired, 'vehicle hotwired', 'vehicles hotwired'], [f.impounded, 'vehicle impounded', 'vehicles impounded']])],
     ]],
     ['Money', [
-      f.earned && perHour(f.earned) && [dollars(perHour(f.earned)), 'earned per hour'],
-      f.earnedJason !== f.earnedLucia && f.earned && [richer, `earned more, ${percent(Math.max(f.earnedJason, f.earnedLucia), f.earned)} of the money`],
-      f.mods && [dollars(f.mods), 'spent on vehicle mods'],
-      f.garageMoney && [dollars(f.garageMoney), 'spent on garages'],
-      f.clothes && [dollars(f.clothes), 'spent on clothes'],
-      f.tattoos && [dollars(f.tattoos), 'spent on tattoos'],
-      f.food && [dollars(f.food), 'spent on food'],
-      lost && [dollars(lost), 'lost by dying or getting arrested'],
-      kinds(robbed, 'robbed'),
+      ['Earned', [
+        f.earned && perHour(f.earned) && [dollars(perHour(f.earned)), 'per hour'],
+        f.earnedJason !== f.earnedLucia && f.earned && [richer, `earned more, ${percent(Math.max(f.earnedJason, f.earnedLucia), f.earned)} of the money`],
+      ]],
+      ['Spent', ranked([[f.mods, 'on vehicle mods'], [f.garageMoney, 'on garages'], [f.clothes, 'on clothes'], [f.tattoos, 'on tattoos'], [f.food, 'on food']], dollars)],
+      ['Lost', ranked([[f.lostDeath, 'by dying'], [f.lostArrest, 'by getting arrested']], dollars)],
+      ['Robbed', ranked([[f.registers, 'cash register', 'cash registers'], [f.safes, 'safe', 'safes'], [f.vaults, 'vault', 'vaults']])],
     ]],
     ['Fences', [
-      f.fenced && [dollars(f.fenced), `from fences${f.earned ? `, ${percent(f.fenced, f.earned)} of all you earned` : ''}`],
-      ...paid(goods),
-      number(f.packagesFenced, 'package fenced', 'packages fenced'), number(f.fenceMissions, 'fence mission done', 'fence missions done'),
-      ...paid(Object.entries(s.fences ?? {}).map(([name, n]) => [n, `paid by ${name}`])),
+      ['In total', [
+        f.fenced && [dollars(f.fenced), `from fences${f.earned ? `, ${percent(f.fenced, f.earned)} of all you earned` : ''}`],
+        number(f.fenceMissions, 'fence mission done', 'fence missions done'), number(f.packagesFenced, 'package fenced', 'packages fenced'),
+      ]],
+      ['What you sold', ranked([
+        [f.fencedCash, 'marked bills'], [f.fencedDrugs, 'narcotics'], [f.fencedJewelry, 'jewelry'],
+        [f.fencedVehicles, f.vehiclesFenced ? count(f.vehiclesFenced, 'vehicle') + (f.vehiclesFenced > 1 ? `, about ${dollars(f.fencedVehicles / f.vehiclesFenced)} each` : '') : 'vehicles'],
+      ], dollars)],
+      ['Who paid you', ranked(Object.entries(s.fences ?? {}).map(([name, n]) => [n, name]), dollars)],
     ]],
     ['Lifestyle', [
-      number(f.gym, 'gym exercise', 'gym exercises'), number(f.masks, 'time you put on a mask', 'times you put on a mask'), number(f.zombix, 'Zombix taken', 'Zombix taken'),
-      number(f.killsAnimals, 'animal killed', 'animals killed'), number(f.fish, 'fish caught', 'fish caught'),
+      ['Habits', ranked([[f.gym, 'gym exercise', 'gym exercises'], [f.masks, 'time you put on a mask', 'times you put on a mask'], [f.zombix, 'Zombix taken']])],
+      ['Animals', ranked([[f.killsAnimals, 'animal killed', 'animals killed'], [f.fish, 'fish caught']])],
     ]],
-  ].map(([title, all, look = '']) => [title, all.filter(Boolean), look]).filter(([title, all]) => all.length || title === 'Progress' && s.total || title === 'Jason and Lucia' && versus(s).length);
+  ].map(([title, sections, look = '']) => [title, sections.map(([heading, rows]) => [heading, rows.filter(Boolean)]).filter(([, rows]) => rows.length), look])
+    .filter(([title, sections]) => sections.length || title === 'Progress' && s.total || title === 'Jason and Lucia' && versus(s).length);
 }
 let shown;
 
@@ -422,19 +429,26 @@ function drawFacts() {
   }));
   $('rows').setAttribute('aria-label', open[0]);
   $('rows').className = open[2];
-  $('rows').replaceChildren(...open[1].map(([big, rest, share], i, all) => {
-    const e = document.createElement('p'), b = make('b', big); e.append(b, ' ', make('span', rest)); e.style.setProperty('--at', i / all.length);
-    if (open[2] !== 'wide') counting(b);   // the numbers in names stay as they are
-    if (share !== undefined) { const track = make('span', ''), bar = document.createElement('i'); track.className = 'track'; bar.style.width = `${share}%`; track.append(bar); e.append(track) }
-    return e;
+  let at = 0;
+  const all = open[1].flatMap(([, rows]) => rows).length;
+  $('rows').replaceChildren(...open[1].map(([heading, rows]) => {
+    const part = document.createElement('section'), h3 = make('h3', heading);
+    h3.style.setProperty('--at', at / all);
+    part.append(h3, ...rows.map(([big, rest, share]) => {
+      const e = document.createElement('p'), b = make('b', big); e.append(b, ' ', make('span', rest)); e.style.setProperty('--at', at++ / all);
+      if (open[2] !== 'wide') counting(b);   // the numbers in names stay as they are
+      if (share !== undefined) { const track = make('span', ''), bar = document.createElement('i'); track.className = 'track'; bar.style.width = `${share}%`; track.append(bar); e.append(track) }
+      return e;
+    }));
+    return part;
   }));
   $('versus').hidden = open[2] !== 'pair';
   if (open[2] === 'pair') drawVersus(shown);
   $('compare').hidden = open[2] !== 'compare';
   if (open[2] !== 'compare') return;
-  const all = earlier(shown), old = base(shown);
+  const older = earlier(shown), old = base(shown);
   $('since').hidden = !old; $('nothing').hidden = !!old;
-  if (old) $('old').replaceChildren(...all.map(o => { const e = make('option', `${o.title}, ${time(o.total)}, ${describe(o)}`); e.value = key(o); e.selected = o === old; return e }));
+  if (old) $('old').replaceChildren(...older.map(o => { const e = make('option', `${o.title}, ${time(o.total)}, ${describe(o)}`); e.value = key(o); e.selected = o === old; return e }));
 }
 function pickTab(title) { tab = title; drawFacts(); const e = $('tabs').querySelector('[aria-selected=true]'); e.focus(); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
 
