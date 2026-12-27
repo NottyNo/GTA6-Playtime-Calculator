@@ -7,7 +7,7 @@ plus your favorite car and weapon, how far you are in each part of 100%, what yo
 
 ## Use it
 
-1. Start `GTA6Playtime.exe` ([build it](#build-it) first). It opens in an Edge or Chrome window.
+1. Download `GTA6Playtime.exe` from the [latest release](https://github.com/NottyNo/GTA6-Playtime-Calculator/releases/latest) and start it. It opens in an Edge or Chrome window.
 2. Choose the folder with your saves. The app remembers it and opens it by itself next time. You can also open or drop single files.
 3. Click **Wrapped** for an animated story about the save, with a picture to share at the end.
 
