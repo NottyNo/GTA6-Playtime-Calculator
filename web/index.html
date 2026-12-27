@@ -14,7 +14,7 @@
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 body { min-height: 100vh; padding: 0 28px 24px; background: var(--back); color: var(--text) }
-h1, h2, h3 { font-weight: 600 }
+h1, h2 { font-weight: 600 }
 .soft { color: var(--soft) }
 
 header { display: flex; align-items: center; gap: 8px; height: 70px }
@@ -69,13 +69,16 @@ header h1 { font-size: 17px; white-space: nowrap }
 .save span { font-variant-numeric: tabular-nums }
 .save small { grid-column: 1 / -1; font-size: 13px; color: var(--soft) }
 
-#facts { grid-column: 1 / -1; columns: 2; column-gap: 16px }
-#facts section { break-inside: avoid; background: var(--raised); border-radius: 10px; padding: 15px 20px 12px; margin-bottom: 16px }
-#facts h3 { font-size: 15px; margin-bottom: 5px }
-#facts ul { list-style: none; padding: 0 }
-#facts li { display: grid; grid-template-columns: 94px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0 }
-#facts b { font-size: 17px; font-weight: 600; white-space: nowrap }
-#facts span { color: var(--soft); font-size: 14px }
+#facts { grid-column: 1 / -1; background: var(--raised); border-radius: 10px; margin-bottom: 16px }
+#tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto }
+.tab { all: unset; padding: 13px 14px 11px; border-bottom: 2px solid transparent; color: var(--soft); font-weight: 600; white-space: nowrap; cursor: pointer }
+.tab:hover { color: var(--text) }
+.tab[aria-selected=true] { color: var(--text); border-color: var(--accent) }
+.tab:focus-visible, #rows:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px }
+#rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px; padding: 12px 26px 16px; min-height: 196px; align-content: start }
+#rows p { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0 }
+#rows b { font-size: 19px; font-weight: 600; white-space: nowrap }
+#rows span { color: var(--soft) }
 #source { display: inline-block; font-size: 13px; color: var(--soft) }
 main:has(#empty:not([hidden])) + #source { margin-top: 16px }
 #source:hover { color: var(--text) }
@@ -119,7 +122,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
   body { padding: 0 16px 20px }
   #detail { grid-template-columns: minmax(0, 1fr) }
   #list { height: auto }
-  #facts { columns: 1 }
+  #rows { grid-template-columns: minmax(0, 1fr) }
   .palm { opacity: .6 }
   #where { visibility: hidden }
 }
@@ -168,7 +171,10 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
       </div>
     </div>
     <ul id="list" aria-label="Your saves"></ul>
-    <div id="facts"></div>
+    <section id="facts">
+      <div id="tabs" role="tablist" aria-label="Fun facts"></div>
+      <div id="rows" role="tabpanel" tabindex="0"></div>
+    </section>
   </section>
 </main>
 <input type="file" id="folder" webkitdirectory hidden>
@@ -249,6 +255,23 @@ function facts(s) {
 }
 let shown;
 
+let tab = 'Jason and Lucia';   // stays the same when another save is picked
+function drawFacts() {
+  const groups = facts(shown), open = groups.find(([title]) => title === tab) ?? groups[0];
+  $('facts').hidden = !open;
+  if (!open) return;
+  $('tabs').replaceChildren(...groups.map(group => {
+    const e = make('button', group[0]);
+    e.className = 'tab'; e.role = 'tab'; e.setAttribute('aria-selected', group === open); e.setAttribute('aria-controls', 'rows');
+    e.tabIndex = group === open ? 0 : -1;
+    e.onclick = () => pickTab(group[0]);
+    return e;
+  }));
+  $('rows').setAttribute('aria-label', open[0]);
+  $('rows').replaceChildren(...open[1].map(([big, rest]) => { const e = document.createElement('p'); e.append(make('b', big), ' ', make('span', rest)); return e }));
+}
+function pickTab(title) { tab = title; drawFacts(); $('tabs').querySelector('[aria-selected=true]').focus() }
+
 function draw() {
   $('empty').hidden = true;
   $('detail').hidden = false;
@@ -269,11 +292,7 @@ function draw() {
     $(what).querySelector('b').textContent = `${percentDone(done)}%`;
     $(what).querySelector('.track i').style.width = `${done}%`;
   }
-  $('facts').replaceChildren(...facts(shown).map(([title, all]) => {
-    const group = document.createElement('section'), rows = document.createElement('ul');
-    rows.append(...all.map(([big, rest]) => { const li = document.createElement('li'); li.append(make('b', big), ' ', make('span', rest)); return li }));
-    group.append(make('h3', title), rows); return group;
-  }));
+  drawFacts();
   $('list').replaceChildren(...[...saves.values()].sort((a, b) => b.saved - a.saved).map(s => {
     const li = document.createElement('li'), row = document.createElement('button');
     row.className = 'save';
@@ -330,6 +349,11 @@ async function reload(first) {
   busy = false;
 }
 for (const e of document.querySelectorAll('.choose')) e.onclick = chooseFolder;
+$('tabs').onkeydown = e => {
+  const all = [...$('tabs').children], at = all.findIndex(x => x.ariaSelected === 'true');
+  const to = { ArrowRight: (at + 1) % all.length, ArrowLeft: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); pickTab(all[to].textContent) }
+};
 onfocus = () => reload(false);
 
 async function read(files) {
