@@ -36,7 +36,8 @@ It opens in Edge, which comes with Windows, or in Chrome or your default browser
 Emulator saves are files named `0` inside folders that start with `SARC`. Decrypted PS5 saves should work too, but this is untested.
 
 The app only reads your saves, and they never leave your PC. It stores one thing, the path of your folder, in
-`%APPDATA%\GTA 6 Playtime\folder.txt`.
+`%APPDATA%\GTA 6 Playtime\folder.txt`. When it starts, it asks GitHub for the number of the newest release, so it can
+tell you when there is a new version. Nothing about you or your saves is sent, and the app also works without internet.
 
 The program isn't signed, so Windows may show a "Windows protected your PC" warning. To start it anyway, click
 **More info**, then **Run anyway**.
@@ -51,6 +52,8 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o G
 ```
 
 In PowerShell, run `go build -trimpath -ldflags "-s -w -H windowsgui" -o GTA6Playtime.exe .` instead of the second line.
+
+For a new release, raise `version` in `web/index.html` and tag the release with the same number, such as `v1.18`.
 
 `rsrc_windows_amd64.syso` holds the program's icon and version. To change them, edit `web/icon.png` and run
 [go-winres](https://github.com/tc-hib/go-winres):

@@ -28,7 +28,9 @@ header h1 { font-size: 17px; white-space: nowrap }
 .button:disabled { opacity: .4; cursor: default }
 .button:focus-visible, .button:focus-within, .save:focus-visible, #source:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 #problem { background: #4a1f33; color: #ffcbd8; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; overflow-wrap: anywhere }
-#problem:empty { display: none }
+#problem:empty, #update:empty { display: none }
+#update { background: var(--raised); border: 1px solid var(--accent); border-radius: 6px; padding: 9px 14px; margin-bottom: 16px }
+#update a { color: var(--accent); font-weight: 600; margin-left: 4px }
 
 /* The dusk picture: sky, a palm on each side and dark ground at the bottom. */
 .scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 12px; text-align: center; --ground: 84px;
@@ -169,6 +171,7 @@ body.over::after { content: "Drop to open"; position: fixed; inset: 10px; displa
 </header>
 <main>
   <p id="problem" role="alert"></p>
+  <p id="update" role="status"></p>
   <section id="empty" class="scene" hidden>
     <img class="palm left" src="palm.svg" alt=""><img class="palm right" src="palm.svg" alt="">
     <h2>Where are your GTA 6 saves?</h2>
@@ -606,6 +609,17 @@ ondrop = async e => {
   catch { $('problem').textContent = 'Could not read what you dropped.' }
 };
 reload(true);
+
+// Tells the player about a newer release. Without internet or an answer from GitHub, nothing is shown.
+const version = '1.18', repo = 'NottyNo/GTA6-Playtime-Calculator';   // the version is also in the .syso file
+const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;   // 1.100 is newer than 1.18
+fetch(`https://api.github.com/repos/${repo}/releases/latest`).then(r => r.ok ? r.json() : {}).then(({ tag_name = '' }) => {
+  const latest = tag_name.replace(/^v/, '');
+  if (!newer(latest, version)) return;
+  const link = make('a', 'Download it'); link.href = `https://github.com/${repo}/releases/latest`; link.target = '_blank'; link.rel = 'noopener';
+  $('update').append(`Version ${latest} is out. You have ${version}. `, link);
+}).catch(() => {});
+
 new EventSource('/open');   // tells the app that this window is still open
 </script>
 <script src="scenes.js"></script>
